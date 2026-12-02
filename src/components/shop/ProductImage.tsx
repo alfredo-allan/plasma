@@ -21,14 +21,11 @@ type Props = Omit<ImageProps, "src" | "onError"> & {
  * mudar nada.
  */
 export function ProductImage({ src, category, alt, ...props }: Props) {
-  const [current, setCurrent] = useState(src);
+  // Guarda QUAL src falhou (não "a imagem atual"): quando o `src` muda -
+  // trocar de cor, de miniatura - a foto nova aparece na hora. (Bug antigo:
+  // o estado copiava o primeiro src e ignorava as trocas seguintes.)
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const current = failedSrc === src ? CATEGORY_FALLBACK_IMAGE[category] : src;
 
-  return (
-    <Image
-      {...props}
-      alt={alt}
-      src={current}
-      onError={() => setCurrent(CATEGORY_FALLBACK_IMAGE[category])}
-    />
-  );
+  return <Image {...props} alt={alt} src={current} onError={() => setFailedSrc(src)} />;
 }

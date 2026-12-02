@@ -72,6 +72,7 @@ export function ImageGallery({ images, alt, category }: Props) {
                 alt={`${alt} - foto ${i + 1}`}
                 fill
                 sizes="100vw"
+                quality={90}
                 className="object-contain p-6"
               />
             </button>
@@ -117,6 +118,7 @@ export function ImageGallery({ images, alt, category }: Props) {
               alt={alt}
               fill
               sizes="(min-width:1024px) 55vw, 100vw"
+              quality={90}
               className="object-contain p-10 transition-transform duration-500 group-hover:scale-[1.03]"
             />
           </button>

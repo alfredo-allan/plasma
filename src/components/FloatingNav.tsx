@@ -3,11 +3,13 @@
 import clsx from "clsx";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { House, Info, Shirt, ShoppingCart, type LucideIcon } from "lucide-react";
+import { CircleUserRound, House, Info, Shirt, ShoppingCart, type LucideIcon } from "lucide-react";
 
 import { useScrolledPast } from "@/lib/hooks/useScrolledPast";
 import { FLOATING_NAV_SCROLL_THRESHOLD } from "@/lib/layoutConstants";
 import { useCartCount } from "@/lib/shop/cart";
+import { useAuth } from "@/lib/hooks/useAuth";
+import { UserAvatar } from "./auth/UserAvatar";
 import { Logo } from "./Logo";
 import { LogoMark } from "./LogoMark";
 
@@ -37,7 +39,7 @@ const CART_HREF = "/carrinho";
 
 /**
  * Navbar flutuante INFERIOR, estilo app Android moderno (Material 3), com o
- * mesmo conteúdo do <Header/>: logo, links e carrinho.
+ * mesmo conteúdo do <Header/>: logo, links, conta e carrinho.
  *
  * Comportamento herdado do FloatingDock do Scathon: fica escondida no topo
  * da página e "sobe" assim que a rolagem passa de
@@ -60,6 +62,9 @@ export function FloatingNav() {
   const cartCount = useCartCount();
   const isProductPage = /^\/produtos\/[^/]+/.test(pathname);
   const cartLabel = `Carrinho, ${cartCount} ${cartCount === 1 ? "item" : "itens"}`;
+  const { user, isAuthenticated, isAdmin } = useAuth();
+  const accountHref = !isAuthenticated ? "/login" : isAdmin ? "/admin" : "/conta";
+  const accountActive = /^\/(conta|login)(\/|$)/.test(pathname);
 
   return (
     <nav
@@ -100,6 +105,26 @@ export function FloatingNav() {
             );
           })}
 
+          {/* Conta - só mobile (no sm+ vira o avatar ao lado do carrinho) */}
+          <NavTab
+            href={accountHref}
+            prefetch={false}
+            label={isAuthenticated ? "Conta" : "Entrar"}
+            ariaLabel={isAuthenticated ? `Minha conta (${user?.displayName})` : "Entrar na sua conta"}
+            active={accountActive}
+            className="sm:hidden"
+          >
+            {isAuthenticated ? (
+              <UserAvatar
+                user={user}
+                // ativo: a pílula já é vermelha, então o avatar inverte pra branco
+                className={clsx("size-6 border-[1.5px] text-[11px]", accountActive && "bg-white text-brand-plasma")}
+              />
+            ) : (
+              <CircleUserRound className="size-5" strokeWidth={2} />
+            )}
+          </NavTab>
+
           {/* Carrinho como aba comum - só mobile */}
           <NavTab
             href={CART_HREF}
@@ -114,6 +139,21 @@ export function FloatingNav() {
             </span>
           </NavTab>
         </ul>
+
+        {/* Conta - só tablet/desktop */}
+        <Link
+          href={accountHref}
+          prefetch={false}
+          aria-label={isAuthenticated ? `Minha conta (${user?.displayName})` : "Entrar na sua conta"}
+          aria-current={accountActive ? "page" : undefined}
+          className="group hidden shrink-0 items-center rounded-full p-1 text-zinc-800 transition-colors hover:text-brand-plasma sm:flex"
+        >
+          {isAuthenticated ? (
+            <UserAvatar user={user} className="size-10 text-base transition-transform group-hover:-rotate-6" />
+          ) : (
+            <CircleUserRound className="size-8" strokeWidth={1.75} />
+          )}
+        </Link>
 
         {/* Carrinho em destaque - só tablet/desktop */}
         <Link
@@ -135,6 +175,7 @@ type NavTabProps = {
   active: boolean;
   ariaLabel?: string;
   className?: string;
+  prefetch?: boolean;
   children: React.ReactNode;
 };
 
@@ -144,11 +185,12 @@ type NavTabProps = {
  * por isso ficam alinhadas. No sm+: vira um link em linha (ícone + texto),
  * e o item ativo vira a pílula vermelha inteira.
  */
-function NavTab({ href, label, active, ariaLabel, className, children }: NavTabProps) {
+function NavTab({ href, label, active, ariaLabel, className, prefetch, children }: NavTabProps) {
   return (
     <li className={clsx("flex flex-1 sm:flex-none", className)}>
       <Link
         href={href}
+        prefetch={prefetch}
         aria-label={ariaLabel}
         aria-current={active ? "page" : undefined}
         className={clsx(

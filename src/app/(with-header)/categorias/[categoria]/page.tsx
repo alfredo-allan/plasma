@@ -8,6 +8,9 @@ import {
   listCategorySlugs,
 } from "@/lib/shop/api";
 
+// Com o Flask, o catálogo muda sem novo deploy: a página é regerada a cada 60s
+export const revalidate = 60;
+
 type Props = { params: Promise<{ categoria: string }> };
 
 export default async function CategoriaPage({ params }: Props) {

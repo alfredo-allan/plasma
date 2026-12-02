@@ -1,70 +1,38 @@
-import { ButtonLink } from "@/components/ButtonLink";
-import { HorizontalLine, VerticalLine } from "@/components/Line";
-import clsx from "clsx";
-import { Scribble } from "./Scribble";
-import Image from "next/image";
-
-// Dados fixos das categorias - você pode editar aqui
-const CATEGORIES_DATA: Record<string, {
-  name: string;
-  image: string;
-  categoryLink: string;
-}> = {
-  camisetas: {
-    name: "Camisetas",
-    image: "/category/camiseta.webp",
-    categoryLink: "/categorias/camisetas"
-  },
-  bermudas: {
-    name: "Bermudas",
-    image: "/category/bermuda.webp",
-    categoryLink: "/categorias/bermudas"
-  },
-  calcas: {
-    name: "Calças",
-    image: "/category/calca.webp",
-    categoryLink: "/categorias/calcas"
-  },
-  moletons: {
-    name: "Blusas de Moletom",
-    image: "/category/blusa.webp",
-    categoryLink: "/categorias/moletons"
-  }
-};
+import { ButtonLink } from '@/components/ButtonLink'
+import { HorizontalLine, VerticalLine } from '@/components/Line'
+import clsx from 'clsx'
+import { Scribble } from './Scribble'
+import Image from 'next/image'
+import type { HomeCategory } from '@/lib/shop/home'
+import { InterestBadge } from '@/components/shop/InterestBadge'
 
 // Cor do rabisco atrás da foto (mesma cor da marca em todas, pra reforçar identidade)
-const SCRIBBLE_COLOR = "#DD3726";
+const SCRIBBLE_COLOR = '#DD3726'
 
-const VERTICAL_LINE_CLASSES =
-  "absolute top-0 h-full stroke-2 text-stone-300 transition-colors group-hover:text-stone-400";
+const VERTICAL_LINE_CLASSES = 'absolute top-0 h-full stroke-2 text-stone-300 transition-colors group-hover:text-stone-400'
 
-const HORIZONTAL_LINE_CLASSES =
-  "-mx-8 stroke-2 text-stone-300 transition-colors group-hover:text-stone-400";
+const HORIZONTAL_LINE_CLASSES = '-mx-8 stroke-2 text-stone-300 transition-colors group-hover:text-stone-400'
 
 type Props = {
-  id: string;
-};
+  /** Vem do painel (aba Home) - ver `getHomeCategories` */
+  category: HomeCategory
+}
 
-export async function SkateboardProduct({ id }: Props) {
-  // Busca os dados da categoria pelo ID
-  const category = CATEGORIES_DATA[id];
-
-  // Se a categoria não existir, não renderiza
-  if (!category) return null;
-
+export function SkateboardProduct({ category }: Props) {
   return (
     <div className="group relative mx-auto w-full max-w-md px-8 pt-6 sm:max-w-lg">
-      <VerticalLine className={clsx(VERTICAL_LINE_CLASSES, "left-4")} />
-      <VerticalLine className={clsx(VERTICAL_LINE_CLASSES, "right-4")} />
+      <VerticalLine className={clsx(VERTICAL_LINE_CLASSES, 'left-4')} />
+      <VerticalLine className={clsx(VERTICAL_LINE_CLASSES, 'right-4')} />
       <HorizontalLine className={HORIZONTAL_LINE_CLASSES} />
 
+      {category.badge && (
+        <InterestBadge label={category.badge} size="md" className="absolute left-6 top-9 z-10" />
+      )}
+
       <div className="-mb-1 overflow-hidden py-6">
-        <Scribble
-          className="absolute inset-0 h-full w-full"
-          color={SCRIBBLE_COLOR}
-        />
+        <Scribble className="absolute inset-0 h-full w-full" color={SCRIBBLE_COLOR} />
         <Image
-          alt={category.name}
+          alt={category.label}
           src={category.image}
           width={400}
           height={400}
@@ -74,13 +42,22 @@ export async function SkateboardProduct({ id }: Props) {
 
       <HorizontalLine className={HORIZONTAL_LINE_CLASSES} />
 
-      <h3 className="my-3 text-center font-sans leading-tight ~text-xl/2xl">
-        {category.name}
-      </h3>
+      <h3 className="mt-3 text-center font-sans leading-tight ~text-xl/2xl">{category.label}</h3>
+      {category.description && (
+        <p className="mx-auto mb-3 mt-1 max-w-xs text-center text-sm leading-snug text-zinc-600">{category.description}</p>
+      )}
+      {!category.description && !category.badge && <div className="mb-3" />}
+      {category.badge && (
+        <p className="mx-auto mb-3 mt-1 max-w-xs text-center text-sm font-bold text-brand-plasma">
+          Pré-lançamento · demonstre seu interesse
+        </p>
+      )}
 
       <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-        <ButtonLink href={category.categoryLink}>Ver categoria</ButtonLink>
+        <ButtonLink href={category.href} aria-label={category.badge ? `${category.label}: tenho interesse` : `Ver categoria ${category.label}`}>
+          {category.badge ? 'Tenho interesse' : 'Ver categoria'}
+        </ButtonLink>
       </div>
     </div>
-  );
+  )
 }

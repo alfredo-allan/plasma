@@ -3,14 +3,7 @@ import { Bounded } from "@/components/Bounded";
 import { Heading } from "@/components/Heading";
 import { SkateboardProduct } from "./SkateboardProduct";
 import { SlideIn } from "@/components/SlideIn";
-
-// Categorias fixas - você pode editar aqui
-const CATEGORY_IDS = [
-  "camisetas",
-  "bermudas",
-  "calcas",
-  "moletons"
-];
+import { getHomeCategories } from "@/lib/shop/home";
 
 // Textos fixos - você pode editar aqui
 const PRODUCT_GRID_TEXTS = {
@@ -19,9 +12,12 @@ const PRODUCT_GRID_TEXTS = {
 };
 
 /**
- * Component for "ProductGrid" - Exibe uma grade de categorias
+ * "Nossas Categorias" - os cards vêm do painel (aba Home: foto, nome, frase,
+ * ordem e se aparece na home). Sem backend, mostra as 4 categorias fixas.
  */
-const ProductGrid = (): JSX.Element => {
+const ProductGrid = async (): Promise<JSX.Element> => {
+  const categories = await getHomeCategories();
+
   return (
     <Bounded className="bg-texture bg-brand-gray">
       <SlideIn>
@@ -37,8 +33,8 @@ const ProductGrid = (): JSX.Element => {
       </SlideIn>
 
       <div className="grid w-full grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2">
-        {CATEGORY_IDS.map((id) => (
-          <SkateboardProduct key={id} id={id} />
+        {categories.map((category) => (
+          <SkateboardProduct key={category.id} category={category} />
         ))}
       </div>
     </Bounded>

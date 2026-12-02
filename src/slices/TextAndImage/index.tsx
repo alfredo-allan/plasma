@@ -6,6 +6,8 @@ import { ButtonLink } from "@/components/ButtonLink";
 import { Heading } from "@/components/Heading";
 import { SlideIn } from "@/components/SlideIn";
 import { ParallaxImage } from "./ParallaxImage";
+import { InterestBadge } from "@/components/shop/InterestBadge";
+import { flaskGet, type FlaskProduct } from "@/lib/shop/flask";
 
 // Tipos baseados nos mocks
 type ImageType = {
@@ -28,7 +30,26 @@ type TextAndImageProps = {
   buttonLink?: string;
   backgroundImage?: ImageType;
   foregroundImage?: ImageType;
+  /**
+   * Produto REAL do catálogo que a seção mostra: a foto vem do produto
+   * cadastrado (painel) e o botão leva pra página dele. Sem backend (ou
+   * produto apagado), cai na foto fixa do tema.
+   */
+  productSlug?: string;
 };
+
+/** Foto/nome/situação do produto real - lido no servidor, com o cache do catálogo */
+async function loadProduct(slug: string) {
+  try {
+    const data = await flaskGet<{ product: FlaskProduct }>(`/products/${encodeURIComponent(slug)}`);
+    const p = data?.product;
+    const url = p?.coverImage ?? p?.imageUrl ?? p?.colors?.[0]?.imageUrl;
+    if (!p || !url) return null;
+    return { slug: p.slug, title: p.title, image: url, comingSoon: p.availability === "coming_soon" };
+  } catch {
+    return null;
+  }
+}
 
 // Dados padrão para cada tema — adaptados pra streetwear (a loja não vende mais shapes avulsos)
 const THEME_DEFAULTS: Record<ThemeType, TextAndImageProps> = {
@@ -89,7 +110,7 @@ const THEME_DEFAULTS: Record<ThemeType, TextAndImageProps> = {
 /**
  * Component for "TextAndImage" - Seção com texto e imagem parallax
  */
-const TextAndImage = ({
+const TextAndImage = async ({
   theme = "Blue",
   variation = "default",
   heading,
@@ -97,17 +118,21 @@ const TextAndImage = ({
   buttonText,
   buttonLink,
   backgroundImage,
-  foregroundImage
-}: TextAndImageProps): JSX.Element => {
+  foregroundImage,
+  productSlug,
+}: TextAndImageProps): Promise<JSX.Element> => {
+  const product = productSlug ? await loadProduct(productSlug) : null;
 
   const defaults = THEME_DEFAULTS[theme as ThemeType] || THEME_DEFAULTS.Blue;
 
   const finalHeading = heading || defaults.heading;
   const finalBody = body || defaults.body;
-  const finalButtonText = buttonText || defaults.buttonText;
-  const finalButtonLink = buttonLink || defaults.buttonLink;
+  const finalButtonText = product?.comingSoon ? "Tenho interesse" : buttonText || (product ? "Ver a peça" : defaults.buttonText);
+  const finalButtonLink = product ? `/produtos/${product.slug}` : buttonLink || defaults.buttonLink;
   const finalBackgroundImage = backgroundImage || defaults.backgroundImage;
-  const finalForegroundImage = foregroundImage || defaults.foregroundImage;
+  const finalForegroundImage = product
+    ? { url: product.image, alt: product.title, width: 1600, height: 1600, credits: null }
+    : foregroundImage || defaults.foregroundImage;
   const buttonColor = theme === "Lime" ? "orange" : "lime";
 
   return (
@@ -148,10 +173,13 @@ const TextAndImage = ({
           </SlideIn>
         </div>
 
-        <ParallaxImage
-          foregroundImage={finalForegroundImage}
-          backgroundImage={finalBackgroundImage}
-        />
+        <div className="relative">
+          {product?.comingSoon && <InterestBadge size="md" className="absolute left-2 top-2 z-10" />}
+          <ParallaxImage
+            foregroundImage={finalForegroundImage}
+            backgroundImage={finalBackgroundImage}
+          />
+        </div>
       </div>
     </Bounded>
   );

@@ -19,6 +19,16 @@ export function PriceBlock({
 }: Props) {
   const discount = discountPercent(priceCents, compareAtPriceCents);
 
+  // Pré-lançamento sem preço definido ainda (o painel só deixa vender com preço)
+  if (priceCents <= 0) {
+    return (
+      <div className={clsx("flex flex-col gap-0.5", className)}>
+        <span className={clsx("font-bold", size === "lg" ? "text-2xl" : size === "sm" ? "text-base" : "text-lg")}>Preço no lançamento</span>
+        {size !== "sm" && <span className="text-xs text-zinc-500">Quem demonstrar interesse fica sabendo primeiro.</span>}
+      </div>
+    );
+  }
+
   return (
     <div className={clsx("flex flex-col gap-0.5", className)}>
       <div className="flex flex-wrap items-baseline gap-2">
@@ -45,8 +55,9 @@ export function PriceBlock({
 
       {installments && (
         <span className="text-xs text-zinc-500">
-          ou {formatInstallments(priceCents, installments.times)}
-          {installments.noInterest ? " sem juros" : ""}
+          {installments.noInterest
+            ? `ou ${formatInstallments(priceCents, installments.times)} sem juros`
+            : `ou em até ${installments.times}x no cartão`}
         </span>
       )}
     </div>

@@ -9,6 +9,16 @@ type Props = {
 };
 
 export function StarRating({ rating, count, className }: Props) {
+  // Produto sem avaliação ainda: "0.0 (0)" passaria a ideia de nota ruim
+  if (count === 0) {
+    return (
+      <div className={clsx("flex items-center gap-1.5 text-xs text-zinc-500", className)}>
+        <Star className="size-3.5 text-zinc-300" aria-hidden />
+        Sem avaliações ainda
+      </div>
+    );
+  }
+
   return (
     <div className={clsx("flex items-center gap-1.5", className)}>
       <div className="flex" aria-hidden>

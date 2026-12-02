@@ -2,19 +2,14 @@ import Link from 'next/link'
 import React from 'react'
 import { ButtonLink } from './ButtonLink'
 import { Logo } from './Logo'
-
-// Links de navegação fixos - você pode editar aqui
-const NAVIGATION_ITEMS = [
-  { text: "Home", href: "/" },
-  { text: "Produtos", href: "/produtos" },
-  { text: "Sobre", href: "/sobre" },
-  { text: "Contato", href: "/contato" },
-]
+import { UserButton } from './auth/UserButton'
+import { CartCountLabel } from './shop/CartCountLabel'
+import { HeaderNav } from './HeaderNav'
 
 export function Header() {
   return (
     <header className="header absolute left-0 right-0 top-0 z-50 ~h-32/48 ~px-4/6 ~py-4/6 hd:h-32">
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-[auto,auto] items-center gap-6 md:grid-cols-[1fr,auto,1fr]">
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-[auto,auto] items-center gap-x-6 gap-y-3 md:grid-cols-[1fr,auto,1fr] md:gap-6">
 
         {/* Logo */}
         <Link href="/" className="justify-self-start">
@@ -22,26 +17,16 @@ export function Header() {
         </Link>
 
         {/* Menu de navegação */}
-        <nav aria-label="Main" className="col-span-full row-start-2 md:col-span-1 md:col-start-2 md:row-start-1">
-          <ul className="flex flex-wrap items-center justify-center gap-8">
-            {NAVIGATION_ITEMS.map((item) => (
-              <li key={item.text}>
-                <Link
-                  href={item.href}
-                  className="~text-lg/xl hover:text-brand-plasma transition-colors"
-                >
-                  {item.text}
-                </Link>
-              </li>
-            ))}
-          </ul>
+        <nav aria-label="Main" className="col-span-full row-start-2 flex justify-center md:col-span-1 md:col-start-2 md:row-start-1">
+          <HeaderNav />
         </nav>
 
-        {/* Botão do carrinho */}
-        <div className="justify-self-end">
-          <ButtonLink href="/carrinho" icon="cart" color="purple" aria-label="Cart (0)">
-            <span className="md:hidden">0</span>
-            <span className="hidden md:inline">Cart (0)</span>
+        {/* Conta + carrinho */}
+        <div className="flex items-center gap-3 justify-self-end md:gap-5">
+          <UserButton />
+          <ButtonLink href="/carrinho" icon="cart" color="purple" aria-label="Carrinho">
+            <span className="md:hidden"><CartCountLabel variant="short" /></span>
+            <span className="hidden md:inline"><CartCountLabel variant="long" /></span>
           </ButtonLink>
         </div>
       </div>

@@ -3,12 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Bodies,
+  Composite,
   Engine,
   Mouse,
   MouseConstraint,
+  Query,
   Render,
   Runner,
   World,
+  type Vector,
 } from "matter-js";
 
 type FooterPhysicsProps = {
@@ -16,14 +19,38 @@ type FooterPhysicsProps = {
   className?: string;
 };
 
-// Nossas texturas de shape são 400x1425px — casando com o corpo físico (80x285)
-// pra visual e colisão ficarem no mesmo tamanho, sem o board parecer gigante/cortado.
-const BOARD_BODY_WIDTH = 80;
-const BOARD_BODY_HEIGHT = 285;
-const TEXTURE_NATIVE_WIDTH = 400;
-const TEXTURE_NATIVE_HEIGHT = 1425;
-const SPRITE_X_SCALE = BOARD_BODY_WIDTH / TEXTURE_NATIVE_WIDTH;
-const SPRITE_Y_SCALE = BOARD_BODY_HEIGHT / TEXTURE_NATIVE_HEIGHT;
+// Texturas dos shapes: 520x2000px, com o shape (500x1980) centralizado e
+// 10px de margem transparente. Formato "popsicle" de shape de verdade:
+// laterais retas e nose/tail numa curva mais longa e quadrada que um
+// semicírculo (superelipse). O corpo físico usa EXATAMENTE o mesmo contorno
+// (ver `deckOutline`), então visual e colisão batem.
+const DECK_TEXTURE_WIDTH = 500; // largura do shape dentro da textura
+const DECK_TEXTURE_LENGTH = 1980;
+const DECK_CAP_RATIO = 0.64; // comprimento da curva do nose/tail ÷ largura
+const DECK_CAP_EXPONENT = 2.7; // >2 = ponta mais "quadrada" (2 = elipse)
+const BOARD_BODY_WIDTH = 78;
+const SPRITE_SCALE = BOARD_BODY_WIDTH / DECK_TEXTURE_WIDTH;
+const BOARD_BODY_LENGTH = DECK_TEXTURE_LENGTH * SPRITE_SCALE;
+
+/** Contorno do shape (convexo), centrado em (0,0), em px do corpo físico */
+function deckOutline(steps = 14): Vector[] {
+  const a = BOARD_BODY_WIDTH / 2;
+  const cap = DECK_CAP_RATIO * BOARD_BODY_WIDTH;
+  const half = BOARD_BODY_LENGTH / 2 - cap;
+  const e = 2 / DECK_CAP_EXPONENT;
+  const pts: Vector[] = [];
+  for (const end of [-1, 1]) {
+    for (let k = 0; k <= steps; k++) {
+      const t = (Math.PI * k) / steps;
+      const c = Math.cos(t);
+      const s = Math.sin(t);
+      const x = a * Math.sign(c) * Math.abs(c) ** e;
+      const y = half + cap * Math.abs(s) ** e;
+      pts.push({ x: end === -1 ? x : -x, y: end * y });
+    }
+  }
+  return pts;
+}
 
 export function FooterPhysics({
   boardTextureURLs = [],
@@ -110,8 +137,45 @@ export function FooterPhysics({
 
     // Add mouse interaction for dragging boards
     const mouse = Mouse.create(render.canvas);
+    const canvas = render.canvas;
     // @ts-expect-error - matter.js has incorrect types
-    mouse.element.removeEventListener("wheel", mouse.mousewheel);
+    canvas.removeEventListener("wheel", mouse.mousewheel);
+
+    // TOQUE (celular): o Matter.js escuta touchstart/touchmove no canvas
+    // inteiro e chama preventDefault - como a seção ocupa quase a tela
+    // toda, o dedo nunca conseguia rolar a página (ficava "preso" aqui).
+    // Agora: o toque só vira arrasto se COMEÇAR em cima de um shape; em
+    // qualquer outro lugar, a página rola normalmente.
+    // @ts-expect-error - matter.js has incorrect types
+    canvas.removeEventListener("touchstart", mouse.mousedown);
+    // @ts-expect-error - matter.js has incorrect types
+    canvas.removeEventListener("touchmove", mouse.mousemove);
+    // @ts-expect-error - matter.js has incorrect types
+    canvas.removeEventListener("touchend", mouse.mouseup);
+    let touchDragging = false;
+    const mouseHandlers = mouse as unknown as Record<"mousedown" | "mousemove" | "mouseup", (e: Event) => void>;
+    const onTouchStart = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (!touch) return;
+      const rect = canvas.getBoundingClientRect();
+      const point = { x: touch.clientX - rect.left, y: touch.clientY - rect.top };
+      const boards = Composite.allBodies(engine.current.world).filter((body) => !body.isStatic);
+      if (Query.point(boards, point).length === 0) return; // toque no vazio: deixa rolar
+      touchDragging = true;
+      mouseHandlers.mousedown(event);
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (touchDragging) mouseHandlers.mousemove(event);
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      if (!touchDragging) return;
+      touchDragging = false;
+      mouseHandlers.mouseup(event);
+    };
+    canvas.addEventListener("touchstart", onTouchStart, { passive: false });
+    canvas.addEventListener("touchmove", onTouchMove, { passive: false });
+    canvas.addEventListener("touchend", onTouchEnd);
+    canvas.addEventListener("touchcancel", onTouchEnd);
 
     const mouseConstraint = MouseConstraint.create(engine.current, {
       mouse,
@@ -164,6 +228,10 @@ export function FooterPhysics({
     // Clean up
     return () => {
       window.removeEventListener("resize", onResize);
+      canvas.removeEventListener("touchstart", onTouchStart);
+      canvas.removeEventListener("touchmove", onTouchMove);
+      canvas.removeEventListener("touchend", onTouchEnd);
+      canvas.removeEventListener("touchcancel", onTouchEnd);
 
       Render.stop(render);
       Runner.stop(runner);
@@ -190,16 +258,16 @@ export function FooterPhysics({
       const y = Math.random() * (ch / 2 - 100) + 50;
       const rotation = ((Math.random() * 100 - 50) * Math.PI) / 180;
 
-      return Bodies.rectangle(x, y, BOARD_BODY_WIDTH, BOARD_BODY_HEIGHT, {
-        chamfer: { radius: BOARD_BODY_WIDTH / 2 }, // Pontas arredondadas — casa com o alpha do nosso shape
+      // Contorno de shape de verdade (convexo, então não precisa de poly-decomp)
+      return Bodies.fromVertices(x, y, [deckOutline()], {
         angle: rotation,
         restitution: 0.8, // Bounciness
         friction: 0.005, // minimal friction
         render: {
           sprite: {
             texture,
-            xScale: SPRITE_X_SCALE, // Escala calculada pra bater exatamente com o corpo físico
-            yScale: SPRITE_Y_SCALE,
+            xScale: SPRITE_SCALE, // mesma escala nos dois eixos - o shape não deforma
+            yScale: SPRITE_SCALE,
           },
         },
       });

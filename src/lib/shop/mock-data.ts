@@ -56,7 +56,11 @@ type ProductSeed = {
   colors: {
     name: string;
     hex: string;
-    images: [string, string];
+    /**
+     * Fotos em ordem (01 = frente, 02 = costas...). Mínimo 1. Se ainda não
+     * houver foto das costas, liste só a frente e acrescente depois.
+     */
+    images: string[];
     unavailableSizes?: string[];
   }[];
 };
@@ -95,6 +99,32 @@ function buildProduct(seed: ProductSeed): Product {
 
 const PRODUCT_SEEDS: ProductSeed[] = [
   // ---------- Camisetas ----------
+  {
+    slug: "camiseta-plasma-incline",
+    name: "Camiseta Plasma Incline",
+    subtitle: "Streetwear / Básica",
+    category: "camisetas",
+    gender: "unissex",
+    description:
+      "A básica da marca: logo Plasma em silk no peito, malha de algodão macia e corte reto que funciona tanto na sessão quanto no rolê. Simples, limpa e com a assinatura que a gente carrega no shape.",
+    specs: [
+      { label: "Material", value: "100% algodão" },
+      { label: "Modelagem", value: "Reta / Unissex" },
+      { label: "Estampa", value: "Silk - logo Plasma no peito" },
+      { label: "Origem", value: "Feito em São Paulo" },
+    ],
+    // TODO(Allan): confirmar preço e especificações reais da peça
+    priceCents: 13990,
+    // produto novo: sem avaliações ainda (nada de nota inventada)
+    reviews: { average: 0, count: 0 },
+    createdAt: "2026-11-20",
+    sizeKind: "letter",
+    colors: [
+      // Foto das costas: salve como `<cor>-02.webp` na mesma pasta e acrescente aqui
+      { name: "Preto", hex: "#111111", images: ["preto-01.webp"] },
+      { name: "Off-white", hex: "#F1EEE8", images: ["off-white-01.webp"] },
+    ],
+  },
   {
     slug: "camiseta-plasma-concreto",
     name: "Camiseta Plasma Concreto",

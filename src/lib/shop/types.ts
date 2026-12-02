@@ -41,6 +41,8 @@ export interface ProductVariant {
   /** Caminhos em `public/assets/products/...` - ver nota no fim do README de entrega */
   images: string[];
   sizes: SizeOption[];
+  /** Painel: "Listar esta cor na grade principal" (card próprio na vitrine) */
+  listSeparately?: boolean;
 }
 
 export interface ProductReviewSummary {
@@ -81,6 +83,31 @@ export interface Product {
   variants: ProductVariant[];
   /** ISO date - usado para ordenar por "Lançamentos" */
   createdAt: string;
+  /**
+   * Vem do backend: "coming_soon" (pré-lançamento) e "sold_out" (esgotado)
+   * mostram o "Avise-me quando chegar" no lugar da compra. Ausente = à venda.
+   */
+  availability?: "in_stock" | "coming_soon" | "sold_out";
+  /**
+   * Só nos cards "expandidos" da grade (`expandColorCards`): a cor que este
+   * card representa. O link abre a PDP já nela (`?cor=`). Ausente = card
+   * normal do produto.
+   */
+  gridColor?: { slug: string; name: string };
+  /** Tabela de medidas (vem do banco) - ausente = produto sem tabela */
+  sizeChart?: SizeChartRow[];
+  /**
+   * Quantas pessoas já demonstraram interesse (lista de espera) - só vem
+   * no detalhe e só enquanto o produto não está à venda.
+   */
+  interestCount?: number | null;
+}
+
+/** Uma medida da tabela: "Comprimento" em cm, um valor por tamanho */
+export interface SizeChartRow {
+  label: string;
+  unit: string;
+  values: Record<string, number>;
 }
 
 export type SortOption =

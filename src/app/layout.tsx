@@ -4,6 +4,7 @@ import { Bowlby_One_SC, DM_Mono } from "next/font/google";
 import "./globals.css";  // ← CORRETO
 import { SVGFilters } from "@/components/SVGFilters";
 import { EntryGate } from "@/components/entry/EntryGate";
+import { Providers } from "@/components/Providers";
 import { ENTRY_BOOT_SCRIPT } from "@/components/entry/entryBoot";
 
 const bowlby = Bowlby_One_SC({
@@ -51,9 +52,12 @@ export default function RootLayout({
       >
         {/* Antes de tudo: decide se o portal aparece (sem "flash" no F5) */}
         <script dangerouslySetInnerHTML={{ __html: ENTRY_BOOT_SCRIPT }} />
-        <main>{children}</main>
-        {/* Portal "Drop In" - por cima do site, uma vez por aba */}
-        <EntryGate />
+        {/* Providers client-side (sessão de login etc.) */}
+        <Providers>
+          <main>{children}</main>
+          {/* Portal "Drop In" - por cima do site, uma vez por aba */}
+          <EntryGate />
+        </Providers>
         <SVGFilters />
       </body>
     </html>

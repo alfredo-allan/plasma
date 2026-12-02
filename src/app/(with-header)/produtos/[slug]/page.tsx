@@ -2,6 +2,10 @@ import { notFound } from "next/navigation";
 import { Bounded } from "@/components/Bounded";
 import { ProductDetailClient } from "@/components/shop/ProductDetailClient";
 import { getProductBySlug, listProductSlugs } from "@/lib/shop/api";
+import { richTextToPlain } from "@/lib/richText/parse";
+
+// Com o Flask, o catálogo muda sem novo deploy: a página é regerada a cada 60s
+export const revalidate = 60;
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -30,6 +34,6 @@ export async function generateMetadata({ params }: Props) {
 
   return {
     title: `${product.name} | Plasma`,
-    description: product.description,
+    description: richTextToPlain(product.description),
   };
 }

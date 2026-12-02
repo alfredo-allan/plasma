@@ -1,0 +1,121 @@
+/* Página Sobre - clima "diabólico": paleta da arte do mascote (preto,
+   vermelho sangue, verde tóxico, amarelo doente). Todo efeito é decorativo
+   (sombra/brilho/tremida) - o texto continua com contraste alto e parado
+   na leitura. Quem pede "menos movimento" no sistema não vê animação. */
+
+.page {
+  --blood: #c4140f;
+  --blood-dark: #6b0705;
+  --toxic: #8cc63f;
+  --sick: #f2d21b;
+  --bone: #f3ede2;
+  background:
+    radial-gradient(60rem 40rem at 70% 0%, rgba(196, 20, 15, 0.35), transparent 60%),
+    radial-gradient(40rem 30rem at 0% 60%, rgba(140, 198, 63, 0.08), transparent 70%),
+    radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.85) 100%),
+    #070303;
+}
+
+/* flash vermelho de "susto" ao abrir (uma vez) */
+.flash {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: radial-gradient(circle at 50% 40%, rgba(196, 20, 15, 0.85), rgba(0, 0, 0, 0.95));
+  animation: flash 0.9s ease-out forwards;
+}
+@keyframes flash {
+  0% { opacity: 1; }
+  15% { opacity: 0.2; }
+  25% { opacity: 0.85; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
+/* título sangrando: osso + brilho vermelho pulsando + tremida rara */
+.bloodTitle {
+  color: var(--bone);
+  text-shadow:
+    0 0 1px #000,
+    3px 3px 0 var(--blood-dark),
+    0 0 18px rgba(196, 20, 15, 0.75),
+    0 0 42px rgba(196, 20, 15, 0.45);
+  animation: pulse 3.2s ease-in-out infinite, glitch 7s steps(1) infinite 1.2s;
+}
+@keyframes pulse {
+  0%, 100% { text-shadow: 0 0 1px #000, 3px 3px 0 var(--blood-dark), 0 0 18px rgba(196, 20, 15, 0.75), 0 0 42px rgba(196, 20, 15, 0.45); }
+  50% { text-shadow: 0 0 1px #000, 3px 3px 0 var(--blood-dark), 0 0 26px rgba(196, 20, 15, 0.95), 0 0 70px rgba(196, 20, 15, 0.6); }
+}
+@keyframes glitch {
+  0%, 92%, 100% { transform: none; filter: none; }
+  93% { transform: translate(-3px, 1px) skewX(-6deg); filter: drop-shadow(4px 0 0 var(--toxic)); }
+  94% { transform: translate(3px, -1px); filter: drop-shadow(-4px 0 0 var(--blood)); }
+  95% { transform: translate(-1px, 0); filter: none; }
+}
+
+/* gotas de sangue escorrendo embaixo do título */
+.drips path {
+  transform-origin: top;
+  transform-box: fill-box;
+  animation: drip 4s ease-in infinite;
+}
+.drips path:nth-child(2) { animation-delay: 1.1s; animation-duration: 5s; }
+.drips path:nth-child(3) { animation-delay: 2.3s; animation-duration: 3.6s; }
+.drips path:nth-child(4) { animation-delay: 0.6s; animation-duration: 4.6s; }
+.drips path:nth-child(5) { animation-delay: 1.8s; animation-duration: 5.4s; }
+@keyframes drip {
+  0% { transform: scaleY(0.15); }
+  70% { transform: scaleY(1); }
+  100% { transform: scaleY(1); opacity: 0.85; }
+}
+
+/* mascote: entra "batendo" na tela e depois respira com brilho */
+.monster {
+  animation: slam 0.85s cubic-bezier(0.2, 1.6, 0.4, 1) both, breathe 5s ease-in-out 1s infinite;
+  filter: drop-shadow(0 0 30px rgba(196, 20, 15, 0.55)) drop-shadow(0 20px 40px rgba(0, 0, 0, 0.8));
+}
+@keyframes slam {
+  0% { transform: scale(1.7) rotate(-8deg); opacity: 0; filter: blur(14px) brightness(3) drop-shadow(0 0 60px #c4140f); }
+  60% { transform: scale(0.94) rotate(2deg); opacity: 1; }
+  75% { transform: translate(-6px, 3px) scale(1.02); }
+  85% { transform: translate(5px, -2px); }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes breathe {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 30px rgba(196, 20, 15, 0.55)) drop-shadow(0 20px 40px rgba(0, 0, 0, 0.8)); }
+  50% { transform: scale(1.025); filter: drop-shadow(0 0 55px rgba(196, 20, 15, 0.85)) drop-shadow(0 20px 40px rgba(0, 0, 0, 0.8)); }
+}
+
+/* títulos das seções: verde tóxico com "gosma" embaixo */
+.toxicTitle {
+  color: var(--toxic);
+  text-shadow: 2px 2px 0 #000, 0 0 16px rgba(140, 198, 63, 0.45);
+  transform: skewX(-6deg);
+}
+.slime {
+  height: 10px;
+  background:
+    radial-gradient(circle at 10% 0, var(--toxic) 6px, transparent 7px) 0 0 / 46px 10px repeat-x,
+    linear-gradient(var(--toxic), var(--toxic)) 0 0 / 100% 3px no-repeat;
+  filter: drop-shadow(0 0 6px rgba(140, 198, 63, 0.5));
+}
+
+.card {
+  background: linear-gradient(180deg, rgba(20, 6, 5, 0.9), rgba(8, 3, 3, 0.9));
+  border: 2px solid #000;
+  box-shadow: 6px 6px 0 var(--blood-dark), 0 0 0 1px rgba(196, 20, 15, 0.25) inset;
+}
+
+.manifesto {
+  border: 3px solid var(--blood);
+  box-shadow: 8px 8px 0 #000, 0 0 60px rgba(196, 20, 15, 0.3);
+  background:
+    repeating-linear-gradient(-45deg, rgba(196, 20, 15, 0.05) 0 12px, transparent 12px 24px),
+    #0c0404;
+}
+.sick { color: var(--sick); text-shadow: 0 0 14px rgba(242, 210, 27, 0.45); }
+
+@media (prefers-reduced-motion: reduce) {
+  .flash { display: none; }
+  .bloodTitle, .drips path, .monster { animation: none; }
+}

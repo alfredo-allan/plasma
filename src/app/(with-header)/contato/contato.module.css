@@ -1,0 +1,153 @@
+/* Página Contato - abertura de terror (o mascote avança e "cospe" sangue e
+   gosma tóxica na tela, que escorre) e depois a placa "Localiza aí".
+   Tudo CSS/SVG (nada de GIF pesado): nítido em qualquer tela, ~4s, dá pra
+   pular, e some pra quem pede "menos movimento". */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, #2a0503 0%, #050101 55%, #000 100%);
+  animation: overlayOut 0.7s ease-in 3.35s forwards;
+}
+@keyframes overlayOut {
+  to { opacity: 0; visibility: hidden; }
+}
+
+.shake {
+  position: absolute;
+  inset: 0;
+  animation: shake 0.45s linear 1.05s both;
+}
+@keyframes shake {
+  0%, 100% { transform: none; }
+  10% { transform: translate(-14px, 6px) rotate(-1deg); }
+  25% { transform: translate(12px, -8px) rotate(1deg); }
+  40% { transform: translate(-9px, -4px); }
+  55% { transform: translate(8px, 7px) rotate(-0.5deg); }
+  70% { transform: translate(-5px, 3px); }
+  85% { transform: translate(3px, -2px); }
+}
+
+/* mascote: espreita (pisca) e AVANÇA na cara de quem abriu a página */
+.mascot {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(70vw, 460px);
+  transform: translate(-50%, -50%) scale(0.5);
+  filter: drop-shadow(0 0 40px rgba(196, 20, 15, 0.8)) brightness(0.8);
+  animation:
+    lurk 0.95s steps(1) both,
+    lunge 0.42s cubic-bezier(0.55, 0, 1, 0.45) 0.95s forwards;
+}
+@keyframes lurk {
+  0% { filter: drop-shadow(0 0 40px rgba(196, 20, 15, 0.8)) brightness(0.35); transform: translate(-50%, -50%) scale(0.48); }
+  20% { filter: drop-shadow(0 0 40px rgba(196, 20, 15, 0.8)) brightness(1.3); }
+  28% { filter: drop-shadow(0 0 40px rgba(196, 20, 15, 0.8)) brightness(0.3); }
+  50% { filter: drop-shadow(0 0 60px rgba(196, 20, 15, 1)) brightness(1.1); transform: translate(-50%, -50%) scale(0.55) rotate(-3deg); }
+  70% { filter: drop-shadow(0 0 40px rgba(196, 20, 15, 0.8)) brightness(0.5); transform: translate(-50%, -50%) scale(0.52) rotate(2deg); }
+  85% { filter: drop-shadow(0 0 80px rgba(196, 20, 15, 1)) brightness(1.4); transform: translate(-50%, -50%) scale(0.6); }
+}
+@keyframes lunge {
+  0% { transform: translate(-50%, -50%) scale(0.6); filter: drop-shadow(0 0 80px #c4140f) brightness(1.4) blur(0); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate(-50%, -48%) scale(3.2); filter: drop-shadow(0 0 80px #c4140f) brightness(1.6) blur(8px); opacity: 0; }
+}
+
+/* splats: aparecem de uma vez (o "cuspe"), escorrem e descem */
+.goo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: gooSlide 1.6s ease-in 2.4s forwards;
+}
+@keyframes gooSlide {
+  to { transform: translateY(18vh); opacity: 0; }
+}
+.splat {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0);
+  animation: splat 0.32s cubic-bezier(0.2, 1.8, 0.4, 1) forwards;
+}
+@keyframes splat {
+  0% { transform: scale(0); }
+  100% { transform: scale(1); }
+}
+.drip {
+  transform-box: fill-box;
+  transform-origin: top;
+  transform: scaleY(0);
+  animation: drip 1.9s cubic-bezier(0.3, 0, 0.7, 1) forwards;
+}
+@keyframes drip {
+  0% { transform: scaleY(0); }
+  100% { transform: scaleY(1); }
+}
+
+/* recado no meio da gosma */
+.scareText {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  animation: scareText 1.5s steps(1) 1.6s forwards;
+}
+@keyframes scareText {
+  0% { opacity: 1; }
+  12% { opacity: 0.1; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.scareText span {
+  color: #f3ede2;
+  text-shadow: 0 0 24px #c4140f, 4px 4px 0 #000;
+  transform: rotate(-4deg);
+}
+
+.skip {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 2;
+  opacity: 0;
+  animation: fadeIn 0.3s ease 0.4s forwards;
+}
+@keyframes fadeIn { to { opacity: 1; } }
+
+/* placa: entra balançando, presa no alto, e fica "viva" */
+.sign {
+  transform-origin: 50% 0%;
+  animation: swing 2.2s cubic-bezier(0.3, 1.4, 0.4, 1) both, sway 6s ease-in-out 2.2s infinite;
+  filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 40px rgba(196, 20, 15, 0.25));
+}
+@keyframes swing {
+  0% { transform: translateY(-60vh) rotate(-18deg); }
+  45% { transform: translateY(0) rotate(9deg); }
+  65% { transform: rotate(-5deg); }
+  80% { transform: rotate(2.5deg); }
+  100% { transform: rotate(0); }
+}
+@keyframes sway {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(1.2deg); }
+}
+
+.emailCard {
+  border: 3px solid #c4140f;
+  box-shadow: 8px 8px 0 #000, 0 0 60px rgba(196, 20, 15, 0.3);
+  background:
+    repeating-linear-gradient(-45deg, rgba(196, 20, 15, 0.05) 0 12px, transparent 12px 24px),
+    #0c0404;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay { display: none; }
+  .sign { animation: none; }
+}

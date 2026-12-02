@@ -100,13 +100,19 @@ export function ParallaxImage({
           ref={foregroundRef}
           className="col-start-1 row-start-1 grid h-full w-full place-items-center transition-transform"
         >
-          <Image
-            src={fgUrl}
-            alt={fgAlt}
-            width={500}
-            height={600}
-            className="h-full max-h-[500px] w-auto"
-          />
+          {/* caixa quadrada com tamanho definido: a foto do produto (quadrada,
+              fundo transparente) ocupa a caixa toda, seja qual for a resolução
+              do arquivo - antes a altura "h-full" sem referência encolhia a
+              foto em arquivos menores */}
+          <div className="relative aspect-square w-[min(88vw,440px)] md:w-full md:max-w-[600px]">
+            <Image
+              src={fgUrl}
+              alt={fgAlt}
+              fill
+              sizes="(min-width: 768px) 600px, 88vw"
+              className="object-contain drop-shadow-[0_24px_28px_rgba(0,0,0,.35)]"
+            />
+          </div>
         </div>
       )}
     </div>

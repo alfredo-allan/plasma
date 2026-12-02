@@ -1,11 +1,12 @@
 import { Product } from "@/lib/shop/types";
 import { AccordionItem } from "./Accordion";
+import { RichText } from "./RichText";
 
 export function SpecsAccordion({ product }: { product: Product }) {
   return (
     <div className="border-t border-stone-300">
       <AccordionItem title="Descrição" defaultOpen>
-        <p className="text-sm leading-relaxed text-zinc-700">{product.description}</p>
+        <RichText source={product.description} />
       </AccordionItem>
 
       <AccordionItem title="Especificações técnicas">

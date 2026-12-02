@@ -1,7 +1,7 @@
 "use client";
 
-import clsx from "clsx";
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import gsap from "gsap";
 import { useProgress } from "@react-three/drei";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -47,10 +47,13 @@ type Phase = "loading" | "ready" | "leaving" | "done";
 
 export function EntryGate() {
   const hasSeen = useHasSeenEntry();
+  // painel admin não tem portal (ver também ENTRY_BOOT_SCRIPT)
+  const isAdminRoute = /^\/admin(\/|$)/.test(usePathname() ?? "");
   const [phase, setPhase] = useState<Phase>("loading");
   const [contentHidden, setContentHidden] = useState(false);
   const [flip, setFlip] = useState(0);
 
+  if (isAdminRoute) return null;
   if (hasSeen && phase !== "leaving") return null;
   if (phase === "done") return null;
 
