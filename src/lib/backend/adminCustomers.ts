@@ -12,6 +12,24 @@ export interface AdminCustomer {
   totalSpent: number;
   /** Mesmo caminho servível de `User.to_public_dict()`'s `avatarUrl` - passa por `resolveMediaUrl()` antes de virar `src` de `<img>`. */
   avatarUrl: string | null;
+  /** telefone só com dígitos e DDI 55 - pro link do WhatsApp */
+  phoneDigits?: string | null;
+  addresses?: {
+    id: string;
+    label: string;
+    cep: string;
+    street: string;
+    number: string;
+    complement: string | null;
+    neighborhood: string;
+    city: string;
+    state: string;
+  }[];
+  lastOrderAt?: string | null;
+  /** CPF/CNPJ do último frete pela Melhor Envio (o cadastro não pede) */
+  document?: string | null;
+  /** produtos em que o cliente pediu "me avisa" */
+  interests?: string[];
 }
 
 interface AdminCustomersResponse {
