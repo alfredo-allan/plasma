@@ -14,7 +14,7 @@ import { useRouter } from "next/navigation";
 import type { User } from "@/types/user";
 import { createPersistedStore } from "@/lib/createPersistedStore";
 import { SESSION_EXPIRED_EVENT } from "@/lib/apiClient";
-import { logoutRequest, meRequest } from "@/lib/auth";
+import { logoutRequest, meRequest, recoverSessionRequest } from "@/lib/auth";
 
 /*
  * Sessão de UI (portada do Scathon `src/context/AuthContext.tsx`).
@@ -134,6 +134,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // 401 já foi tratado pelo evento; rede fora do ar não derruba ninguém
       });
   }, [isReady, session.token, updateUser]);
+
+  // iPhone/Safari: o ITP apaga o localStorage de site não visitado em 7
+  // dias, mas o cookie httpOnly da sessão (30 dias, renovado com o uso)
+  // continua valendo. O cookie-aviso `plasma_logged` (sem segredo, só "1")
+  // diz que vale tentar: recupera usuário + CSRF pelo `/auth/me` sem pedir
+  // login de novo. Quem nunca logou não tem o aviso e não gera chamada.
+  const recoveredRef = useRef(false);
+  useEffect(() => {
+    if (!isReady || recoveredRef.current || session.token) return;
+    if (!document.cookie.split("; ").includes("plasma_logged=1")) return;
+    recoveredRef.current = true;
+    validatedRef.current = true; // acabou de vir do backend
+    void recoverSessionRequest().then((result) => {
+      if (result) login(result.token, result.user);
+    });
+  }, [isReady, session.token, login]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

@@ -71,6 +71,21 @@ export async function meRequest(token: string): Promise<User> {
   return mapUser(data.user);
 }
 
+/**
+ * Recupera a sessão só pelo cookie httpOnly - quando o Safari (ITP) apagou
+ * o localStorage mas o login continua valendo. A API devolve o usuário e o
+ * CSRF da própria sessão. `null` = não há sessão (401) ou rede fora.
+ */
+export async function recoverSessionRequest(): Promise<AuthResult | null> {
+  try {
+    const data = await apiFetch<{ user: ApiUser; csrfToken?: string | null }>("/auth/me", { token: null });
+    if (!data.csrfToken) return null;
+    return { token: data.csrfToken, csrfToken: data.csrfToken, user: mapUser(data.user) };
+  } catch {
+    return null;
+  }
+}
+
 export interface ProfileUpdateInput {
   displayName?: string;
   phone?: string | null;

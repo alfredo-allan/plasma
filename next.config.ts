@@ -11,7 +11,32 @@ const FLASK_API_URL = process.env.FLASK_API_URL?.replace(/\/+$/, "");
 /** Origem do Flask (sem o `/api/v1`) - de onde vêm as fotos em `/media/*` */
 const FLASK_ORIGIN = FLASK_API_URL?.replace(/\/api\/v1$/, "");
 
+/**
+ * Cabeçalhos de segurança em todas as páginas. Nada aqui limita scripts
+ * (three.js, GSAP, SDK do Mercado Pago seguem funcionando) - são as travas
+ * que não quebram nada:
+ * - ninguém embute a loja num <iframe> (clickjacking no login/admin);
+ * - o navegador não "adivinha" tipo de arquivo (upload vira script);
+ * - o endereço completo não vaza pra outros sites (ex.: /pedido/ID);
+ * - câmera/microfone/localização desligados.
+ */
+const SECURITY_HEADERS = [
+  { key: "X-Frame-Options", value: "DENY" },
+  {
+    key: "Content-Security-Policy",
+    value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+  },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), interest-cohort=()" },
+];
+
 const nextConfig: NextConfig = {
+  // não anuncia "X-Powered-By: Next.js"
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+  },
   images: {
     // 90 = galeria e lightbox do produto (foto grande, onde compressão
     // aparece); 75 = padrão pro resto (cards, miniaturas).
