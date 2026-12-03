@@ -8,7 +8,7 @@ import { SpitIntro } from './SpitIntro'
 import s from './contato.module.css'
 import t from '../sobre/sobre.module.css'
 
-const EMAIL = 'localizaai@plama.com'
+const EMAIL = 'contato@plasmaftw.com'
 const LAT = -23.612836589759798
 const LNG = -46.5868074600999
 const MAP_URL = `https://www.google.com/maps/search/?api=1&query=${LAT},${LNG}`
