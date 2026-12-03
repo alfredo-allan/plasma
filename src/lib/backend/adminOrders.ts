@@ -320,3 +320,12 @@ export async function addItemAuthNote(
   );
   return { order: normalizeAdminOrder(data.order), created: data.created };
 }
+
+/** "Conferir no Mercado Pago": busca o pagamento direto lá e atualiza o pedido (quando o aviso automático não chegou) */
+export async function refreshOrderPayment(token: string, orderId: string): Promise<{ order: AdminOrder; mpStatus: string; changed: boolean }> {
+  const data = await apiFetch<{ order: AdminOrder; mpStatus: string; changed: boolean }>(
+    `/admin/orders/${encodeURIComponent(orderId)}/payment/refresh`,
+    { method: "POST", token },
+  );
+  return { ...data, order: normalizeAdminOrder(data.order) };
+}

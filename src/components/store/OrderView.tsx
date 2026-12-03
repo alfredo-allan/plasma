@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Package } from "lucide-react";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { getOrderById, type OrderDetail } from "@/lib/backend/orders";
+import { usePaymentStatus } from "@/lib/hooks/usePaymentStatus";
 import { ApiError } from "@/lib/apiClient";
 import { formatBRL } from "@/lib/shop/format";
 import { FormAlert } from "@/components/auth/fields";
@@ -47,6 +48,20 @@ export function OrderView({ orderId }: { orderId: string }) {
       });
   }, [token, orderId]);
 
+  // pagamento ainda pendente: a página se atualiza sozinha quando cair
+  const pending = order?.payment?.status === "pending" && order.status !== "cancelado";
+  const live = usePaymentStatus(token, orderId, pending);
+  const [justPaid, setJustPaid] = useState(false);
+  useEffect(() => {
+    if (!token || !live.status || live.status.paymentStatus === "pending" || !pending) return;
+    getOrderById(token, orderId)
+      .then((o) => {
+        setOrder(o);
+        if (live.status?.paid) setJustPaid(true);
+      })
+      .catch(() => {});
+  }, [live.status, token, orderId, pending]);
+
   if (error === "missing") return <BackendRequired feature="O acompanhamento de pedidos" />;
   if (error) {
     return (
@@ -74,6 +89,21 @@ export function OrderView({ orderId }: { orderId: string }) {
         </div>
         <OrderStatusBadge status={order.status} />
       </div>
+
+      {justPaid && (
+        <p role="status" aria-live="assertive" className="border-2 border-black bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900">
+          ✓ Pagamento confirmado agora! Seu pedido entrou na fila de separação.
+        </p>
+      )}
+      {pending && !justPaid && (
+        <p role="status" aria-live="polite" className="flex items-center gap-2 border-2 border-dashed border-black/40 px-4 py-3 text-sm">
+          <span className="relative flex size-2.5" aria-hidden>
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand-plasma opacity-60" />
+            <span className="relative inline-flex size-2.5 rounded-full bg-brand-plasma" />
+          </span>
+          Aguardando a confirmação do pagamento - esta página atualiza sozinha.
+        </p>
+      )}
 
       {order.timeline && order.timeline.length > 0 && <OrderTimeline steps={order.timeline} trackingCode={order.shipping.trackingCode} />}
 

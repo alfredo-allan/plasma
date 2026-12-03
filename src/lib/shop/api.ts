@@ -243,11 +243,15 @@ interface FlaskQuoteOption {
  * o Flask cota no Melhor Envio (ou no modo simulado dele, sem token). Sem
  * backend (só o mock do front), cai na simulação local abaixo.
  */
-export async function calculateShipping(cep: string): Promise<ShippingOption[]> {
+export async function calculateShipping(
+  cep: string,
+  /** peças do carrinho/produto - o frete usa o peso e a embalagem cadastrados */
+  items: { productId: string; quantity: number }[] = [],
+): Promise<ShippingOption[]> {
   try {
     const data = await apiFetch<{ options: FlaskQuoteOption[] }>("/shipping/quote", {
       method: "POST",
-      body: { cep },
+      body: items.length ? { cep, items } : { cep },
     });
     return data.options.map((option) => ({
       id: option.id,

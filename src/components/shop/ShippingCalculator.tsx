@@ -5,6 +5,8 @@ import { Truck } from "lucide-react";
 import { calculateShipping } from "@/lib/shop/api";
 import { ShippingOption } from "@/lib/shop/types";
 import { formatBRL } from "@/lib/shop/format";
+import { formatCep } from "@/lib/backend/viaCep";
+import { CepFinder } from "@/components/store/CepFinder";
 
 type Status = "idle" | "loading" | "done" | "error";
 
@@ -14,14 +16,14 @@ type Status = "idle" | "loading" | "done" | "error";
  * Quando o backend Flask tiver um endpoint real de frete, só essa função
  * muda - o componente continua igual.
  */
-export function ShippingCalculator() {
+export function ShippingCalculator({ items = [] }: { items?: { productId: string; quantity: number }[] } = {}) {
   const [cep, setCep] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [options, setOptions] = useState<ShippingOption[]>([]);
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    const digits = cep.replace(/\D/g, "");
+  async function handleSubmit(e?: FormEvent, cepOverride?: string) {
+    e?.preventDefault();
+    const digits = (cepOverride ?? cep).replace(/\D/g, "");
     if (digits.length !== 8) {
       setStatus("error");
       return;
@@ -29,7 +31,7 @@ export function ShippingCalculator() {
 
     setStatus("loading");
     try {
-      const result = await calculateShipping(digits);
+      const result = await calculateShipping(digits, items);
       setOptions(result);
       setStatus("done");
     } catch {
@@ -43,19 +45,19 @@ export function ShippingCalculator() {
         <h3 className="flex items-center gap-2 font-sans text-sm uppercase">
           <Truck className="size-4" /> Calcular frete
         </h3>
-        <a href="#" className="text-sm underline transition-colors hover:text-brand-plasma">
-          Frete Grátis? Simule
-        </a>
       </div>
 
       <form onSubmit={handleSubmit} className="flex gap-2.5">
         <input
           value={cep}
-          onChange={(e) => setCep(e.target.value)}
+          onChange={(e) => setCep(formatCep(e.target.value))}
           placeholder="00000-000"
           inputMode="numeric"
+          autoComplete="postal-code"
+          enterKeyHint="go"
+          aria-label="CEP"
           maxLength={9}
-          className="w-full max-w-[180px] rounded-lg border border-stone-300 px-3.5 py-2.5 text-sm focus:border-brand-plasma focus:outline-none"
+          className="w-full max-w-[180px] rounded-lg border border-stone-300 px-3.5 py-2.5 text-base focus:border-brand-plasma focus:outline-none"
         />
         <button
           type="submit"
@@ -88,14 +90,13 @@ export function ShippingCalculator() {
         </ul>
       )}
 
-      <div className="text-xs text-zinc-500">
-        <a href="#" className="underline">
-          Confira a nossa Política de Frete e Entregas.
-        </a>{" "}
-        <a href="#" className="underline">
-          Não sei o CEP
-        </a>
-      </div>
+      <CepFinder
+        className="text-xs font-normal"
+        onPick={(a) => {
+          setCep(a.cep);
+          void handleSubmit(undefined, a.cep);
+        }}
+      />
     </div>
   );
 }

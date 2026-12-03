@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Field, FormAlert } from "@/components/auth/fields";
 import { ShopButton } from "@/components/shop/ShopButton";
 import type { SavedAddress } from "@/lib/backend/addresses";
-import { formatCep, isCompleteCep, lookupAddressByCep } from "@/lib/backend/viaCep";
+import { formatCep, isCompleteCep, lookupAddressByCep, type ViaCepAddress } from "@/lib/backend/viaCep";
+import { CepFinder } from "./CepFinder";
 
 export type AddressInput = Omit<SavedAddress, "id">;
 
@@ -36,6 +37,22 @@ export function AddressForm({ initial, submitLabel, onSubmit, onCancel }: Props)
   const [lookingUp, setLookingUp] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cepMissed, setCepMissed] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  /** endereço escolhido no "Não sei meu CEP": preenche tudo e vai pro número */
+  function applyPicked(found: ViaCepAddress) {
+    setCepMissed(false);
+    setForm((f) => ({
+      ...f,
+      cep: found.cep,
+      street: found.street || f.street,
+      neighborhood: found.neighborhood || f.neighborhood,
+      city: found.city || f.city,
+      state: found.state || f.state,
+    }));
+    setTimeout(() => formRef.current?.querySelector<HTMLInputElement>('input[name="number"]')?.focus(), 60);
+  }
 
   const set = (key: keyof AddressInput) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -47,6 +64,7 @@ export function AddressForm({ initial, submitLabel, onSubmit, onCancel }: Props)
     setLookingUp(true);
     const found = await lookupAddressByCep(cep);
     setLookingUp(false);
+    setCepMissed(!found);
     if (found) {
       setForm((f) => ({
         ...f,
@@ -55,6 +73,8 @@ export function AddressForm({ initial, submitLabel, onSubmit, onCancel }: Props)
         city: found.city || f.city,
         state: found.state || f.state,
       }));
+      // achou: pula direto pro número (no celular o teclado já troca pro numérico)
+      setTimeout(() => formRef.current?.querySelector<HTMLInputElement>('input[name="number"]')?.focus(), 60);
     }
   }
 
@@ -81,7 +101,7 @@ export function AddressForm({ initial, submitLabel, onSubmit, onCancel }: Props)
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="grid gap-4 sm:grid-cols-6">
+    <form ref={formRef} onSubmit={handleSubmit} noValidate className="grid gap-4 sm:grid-cols-6">
       <Field label="Apelido" value={form.label} onChange={set("label")} maxLength={40} placeholder="Casa, Trampo…" className="sm:col-span-3" />
       <Field
         label="CEP"
@@ -90,11 +110,12 @@ export function AddressForm({ initial, submitLabel, onSubmit, onCancel }: Props)
         inputMode="numeric"
         autoComplete="postal-code"
         placeholder="00000-000"
-        hint={lookingUp ? "Buscando endereço…" : undefined}
+        hint={lookingUp ? "Buscando endereço…" : cepMissed ? "Não achamos esse CEP - confira ou preencha o endereço abaixo." : undefined}
         className="sm:col-span-3"
       />
+      <CepFinder onPick={applyPicked} initialState={form.state} initialCity={form.city} className="-mt-2 sm:col-span-6" />
       <Field label="Rua" value={form.street} onChange={set("street")} autoComplete="address-line1" className="sm:col-span-4" />
-      <Field label="Número" value={form.number} onChange={set("number")} className="sm:col-span-2" />
+      <Field label="Número" name="number" value={form.number} onChange={set("number")} inputMode="numeric" enterKeyHint="next" className="sm:col-span-2" />
       <Field label="Complemento" value={form.complement ?? ""} onChange={set("complement")} placeholder="Apto, bloco…" className="sm:col-span-3" />
       <Field label="Bairro" value={form.neighborhood} onChange={set("neighborhood")} className="sm:col-span-3" />
       <Field label="Cidade" value={form.city} onChange={set("city")} autoComplete="address-level2" className="sm:col-span-4" />

@@ -112,3 +112,17 @@ export async function getOrderById(token: string, orderId: string): Promise<Orde
   const data = await apiFetch<{ order: OrderDetail }>(`/orders/${encodeURIComponent(orderId)}`, { token });
   return resolveOrderItemImages(data.order);
 }
+
+export interface PaymentStatus {
+  orderId: string;
+  paymentStatus: "pending" | "approved" | "rejected" | "refunded";
+  orderStatus: string;
+  paid: boolean;
+  method: string;
+  paidAt: string | null;
+}
+
+/** Status leve do pagamento - a tela do Pix pergunta isso a cada poucos segundos */
+export async function getPaymentStatus(token: string, orderId: string): Promise<PaymentStatus> {
+  return apiFetch<PaymentStatus>(`/orders/${encodeURIComponent(orderId)}/payment-status`, { token });
+}

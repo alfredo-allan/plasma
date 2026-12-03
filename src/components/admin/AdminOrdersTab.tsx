@@ -2,8 +2,9 @@
 
 import clsx from "clsx";
 import { useState } from "react";
-import { ChevronDown, ExternalLink, FileUp, Tag } from "lucide-react";
+import { ChevronDown, ExternalLink, FileUp, RefreshCw, Tag } from "lucide-react";
 import {
+  refreshOrderPayment,
   buyOrderShippingLabel,
   getAdminOrders,
   updateOrderStatus,
@@ -204,7 +205,29 @@ function OrderRow({
               Salvar status
             </AdminButton>
 
-            {order.shippingMethod === "melhor_envio" &&
+            {order.payment && order.payment.status === "pending" && order.status !== "cancelado" && (
+              <div className="flex flex-col gap-1 border-2 border-dashed border-black/40 p-2">
+                <p className="text-xs text-zinc-600">
+                  Pagamento ainda consta como pendente aqui. Se o cliente já pagou, o aviso do Mercado Pago pode ter atrasado:
+                </p>
+                <AdminButton
+                  tone="light"
+                  disabled={busy || !token}
+                  onClick={() =>
+                    run(`Pagamento do pedido ${order.id}`, "Conferindo direto no Mercado Pago", "Conferido no Mercado Pago - status do pedido atualizado.", async () => {
+                      const r = await refreshOrderPayment(token!, order.id);
+                      if (!r.changed && r.mpStatus !== "approved") {
+                        throw new Error(`No Mercado Pago o pagamento ainda está "${r.mpStatus}" - nada mudou.`);
+                      }
+                    })
+                  }
+                >
+                  <RefreshCw className="size-4" /> Conferir no Mercado Pago
+                </AdminButton>
+              </div>
+            )}
+
+            {order.shippingMethod === "melhor_envio" && order.payment?.status === "approved" &&
               (order.melhorEnvioLabelUrl ? (
                 <a href={order.melhorEnvioLabelUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 underline">
                   <Tag className="size-4" /> Abrir etiqueta <ExternalLink className="size-3.5" />
