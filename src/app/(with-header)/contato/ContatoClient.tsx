@@ -84,7 +84,7 @@ export function ContatoClient() {
                 <a
                   href={`mailto:${EMAIL}?subject=${encodeURIComponent('Localizei - mais sorte que juízo')}`}
                   className="inline-flex h-12 items-center gap-2 border-2 border-black bg-[#c4140f] px-4 font-bold text-white shadow-[4px_4px_0_0_#000] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none">
-                  <Mail className="size-5" /> Mandar e-mail (por sua conta e risco)
+                  <Mail className="size-5" /> Mandar e-mail
                 </a>
                 <button
                   type="button"
