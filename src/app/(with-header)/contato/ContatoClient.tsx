@@ -9,8 +9,8 @@ import s from './contato.module.css'
 import t from '../sobre/sobre.module.css'
 
 const EMAIL = 'contato@plasmaftw.com'
-const LAT = -23.612836589759798
-const LNG = -46.5868074600999
+const LAT = -23.609949017452756
+const LNG = -46.593135947908614
 const MAP_URL = `https://www.google.com/maps/search/?api=1&query=${LAT},${LNG}`
 
 // Marketing reverso: em vez de "estamos aqui pra te atender 😊", a Plasma
