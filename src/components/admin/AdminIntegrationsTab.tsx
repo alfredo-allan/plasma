@@ -6,6 +6,7 @@ import { connectMelhorEnvio, getIntegrations } from "@/lib/backend/integrations"
 import { ApiError } from "@/lib/apiClient";
 import { AdminButton, LoadError, Loading, Panel } from "./ui";
 import { useAdminData } from "./useAdminData";
+import { ShippingPackagePanel } from "./ShippingPackagePanel";
 
 /**
  * Aba "Integrações" - Mercado Pago (pagamento) e Melhor Envio (frete e
@@ -75,6 +76,7 @@ export function AdminIntegrationsTab() {
         </Panel>
       ))}
       {message && <p className="border-2 border-brand-plasma p-3 text-sm lg:col-span-2">{message}</p>}
+      <ShippingPackagePanel />
     </div>
   );
 }

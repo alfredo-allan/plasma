@@ -42,3 +42,27 @@ export async function connectMelhorEnvio(token: string): Promise<{ authorizeUrl:
     token,
   });
 }
+
+/** Embalagem de envio (saco + cartão + adesivos) - uma só pra loja toda. */
+export interface ShippingPackage {
+  weightGrams: number;
+  widthCm: number;
+  /** altura do saco em pé ("comprimento" pro Melhor Envio) */
+  lengthCm: number;
+  /** sanfona / profundidade - define quantas peças dobradas cabem */
+  heightCm: number;
+}
+
+export async function getShippingPackage(token: string): Promise<ShippingPackage> {
+  const data = await apiFetch<{ package: ShippingPackage }>("/admin/settings/shipping-package", { token });
+  return data.package;
+}
+
+export async function saveShippingPackage(token: string, pkg: ShippingPackage): Promise<ShippingPackage> {
+  const data = await apiFetch<{ package: ShippingPackage }>("/admin/settings/shipping-package", {
+    method: "PATCH",
+    token,
+    body: pkg,
+  });
+  return data.package;
+}

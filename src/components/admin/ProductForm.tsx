@@ -57,10 +57,12 @@ export function ProductForm({ categories, product, onSaved, onCancel }: Props) {
   const [availability, setAvailability] = useState(product?.availability ?? "in_stock");
   const [isNew, setIsNew] = useState(product?.isNew ?? true);
   const [stock, setStock] = useState(String(product?.stock ?? 0));
-  // frete - padrão = camiseta Plasma embalada (350 g, saco 25 x 25, 3 cm)
-  const [weight, setWeight] = useState(String(product?.weightGrams ?? 350));
-  const [pkgW, setPkgW] = useState(String(product?.packageWidthCm ?? 25));
-  const [pkgL, setPkgL] = useState(String(product?.packageLengthCm ?? 25));
+  // frete - peso da PEÇA (sem embalagem) por tamanho + padrão; a embalagem
+  // (saco, cartão, adesivos) é uma só da loja, em Integrações
+  const [weight, setWeight] = useState(String(product?.weightGrams ?? 300));
+  const [sizeWeights, setSizeWeights] = useState<Record<string, string>>(
+    Object.fromEntries(Object.entries(product?.sizeWeights ?? {}).map(([k, v]) => [k, String(v)])),
+  );
   const [pkgH, setPkgH] = useState(String(product?.packageHeightCm ?? 3));
   const [colors, setColors] = useState<ColorVariant[]>(product?.colors ?? [{ name: "Preto", hex: "#111111", imageUrl: "" }]);
   // Estoque por COR + TAMANHO: índice da cor -> tamanho -> "3". Indexado
@@ -191,8 +193,16 @@ export function ProductForm({ categories, product, onSaved, onCancel }: Props) {
     // o Flask exige `imageUrl` em cada cor - é a foto da vitrine/carrinho
     if (colors.some((c) => !c.imageUrl)) return setError("Toda cor precisa de uma foto (clique no quadradinho ao lado do nome).");
 
-    const ship = [weight, pkgW, pkgL, pkgH].map((v) => Number(v));
-    if (ship.some((n) => !Number.isFinite(n) || n <= 0) || ship[0] < 10) return setError("Confira o peso e as medidas da embalagem (frete).");
+    const ship = [weight, pkgH].map((v) => Number(v));
+    if (ship.some((n) => !Number.isFinite(n) || n <= 0) || ship[0] < 10) return setError("Confira o peso padrão e a espessura da peça (frete).");
+    const sizeWeightPayload: Record<string, number> = {};
+    for (const size of sizes) {
+      const raw = (sizeWeights[size] ?? "").trim();
+      if (!raw) continue;
+      const grams = Number(raw);
+      if (!Number.isFinite(grams) || grams < 10) return setError(`Peso do tamanho ${size}: mínimo 10 g.`);
+      sizeWeightPayload[size] = grams;
+    }
 
     setError(null);
     const base: AdminProductPayload = {
@@ -207,9 +217,8 @@ export function ProductForm({ categories, product, onSaved, onCancel }: Props) {
       isNew,
       sizeChart: toPayload(chartRows, sizes),
       weightGrams: ship[0],
-      packageWidthCm: ship[1],
-      packageLengthCm: ship[2],
-      packageHeightCm: ship[3],
+      sizeWeights: sizeWeightPayload,
+      packageHeightCm: ship[1],
     };
     const stockPayload = usesSizeStock ? { stockMatrix: stockMatrixPayload() } : { stock: Math.max(0, Number(stock) || 0) };
 
@@ -369,24 +378,37 @@ export function ProductForm({ categories, product, onSaved, onCancel }: Props) {
       </div>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1.5 text-xs font-bold uppercase tracking-wide">Frete - 1 peça embalada</legend>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {(
-            [
-              ["Peso (g)", weight, setWeight, "350"],
-              ["Largura (cm)", pkgW, setPkgW, "25"],
-              ["Comprimento (cm)", pkgL, setPkgL, "25"],
-              ["Altura (cm)", pkgH, setPkgH, "3"],
-            ] as const
-          ).map(([text, value, set, ph]) => (
-            <label key={text} className={label}>
-              {text}
-              <input className={inputClass} value={value} onChange={(e) => set(e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder={ph} />
+        <legend className="mb-1.5 text-xs font-bold uppercase tracking-wide">Frete - peso da peça (sem embalagem)</legend>
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+          {sizes.map((size) => (
+            <label key={size} className={label}>
+              {size} (g)
+              <input
+                className={inputClass}
+                value={sizeWeights[size] ?? ""}
+                onChange={(e) => {
+                  const v = e.target.value.replace(/\D/g, "");
+                  setSizeWeights((w) => ({ ...w, [size]: v }));
+                }}
+                inputMode="numeric"
+                placeholder={weight || "300"}
+              />
             </label>
           ))}
         </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <label className={label}>
+            Peso padrão (g)
+            <input className={inputClass} value={weight} onChange={(e) => setWeight(e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="300" />
+          </label>
+          <label className={label}>
+            Dobrada (cm)
+            <input className={inputClass} value={pkgH} onChange={(e) => setPkgH(e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="3" />
+          </label>
+        </div>
         <p className="text-xs text-zinc-500">
-          Camiseta Plasma: 350 g num saco 25 x 25 cm, ~3 cm dobrada. No pedido, o peso soma e as peças empilham (altura x quantidade).
+          Pese só a peça (ex.: M 280 g, G 300 g). Tamanho em branco usa o peso padrão. A embalagem (saco, cartão, adesivos) é somada uma vez
+          por saco no frete - configure em Integrações. &quot;Dobrada&quot; = espessura da peça dobrada: define quantas cabem num saco.
         </p>
       </fieldset>
 

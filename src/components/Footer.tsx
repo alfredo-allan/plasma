@@ -1,5 +1,4 @@
 import React from "react";
-import Image from "next/image";
 import Link from "next/link";
 
 import { Logo } from "@/components/Logo";
@@ -25,23 +24,13 @@ const BOARD_TEXTURE_URLS = [
   "/skateboard/deck-footer-heartbeat.webp",
 ];
 
-// Imagem de fundo do footer
-const FOOTER_BACKGROUND_IMAGE = "/footer-bg.jpg";
-
 export function Footer() {
   return (
     <footer className="bg-texture bg-zinc-900 text-white overflow-hidden">
       <div className="relative h-[75vh] ~p-10/16 md:aspect-auto">
-        {/* Imagem de fundo */}
-        <div className="absolute inset-0">
-          <Image
-            src={FOOTER_BACKGROUND_IMAGE}
-            alt=""
-            fill
-            className="object-cover"
-          />
-        </div>
-
+        {/* Fundo = a textura da marca (classe bg-texture no <footer>). A foto
+            antiga (/footer-bg.jpg) nunca existiu em public/ e aparecia como
+            imagem quebrada no Chrome. */}
         {/* Física dos skates */}
         <FooterPhysics
           boardTextureURLs={BOARD_TEXTURE_URLS}

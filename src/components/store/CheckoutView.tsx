@@ -115,7 +115,7 @@ export function CheckoutView() {
     setQuoteId(null);
     getShippingQuotes(
       address.cep,
-      lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
+      lines.map((l) => ({ productId: l.productId, quantity: l.quantity, size: l.size })),
     ).then((options) => {
       setQuotes(options);
       setQuoteId(options[0]?.id ?? null);

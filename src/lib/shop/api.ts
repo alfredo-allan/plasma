@@ -246,7 +246,7 @@ interface FlaskQuoteOption {
 export async function calculateShipping(
   cep: string,
   /** peças do carrinho/produto - o frete usa o peso e a embalagem cadastrados */
-  items: { productId: string; quantity: number }[] = [],
+  items: { productId: string; quantity: number; size?: string | null }[] = [],
 ): Promise<ShippingOption[]> {
   try {
     const data = await apiFetch<{ options: FlaskQuoteOption[] }>("/shipping/quote", {

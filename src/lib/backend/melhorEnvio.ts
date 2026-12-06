@@ -26,7 +26,7 @@ interface ShippingQuoteResponse {
 export async function getShippingQuotes(
   cep: string,
   /** Itens do carrinho: o frete usa o peso/embalagem reais de cada peça */
-  items: { productId: string; quantity: number }[] = [],
+  items: { productId: string; quantity: number; size?: string | null }[] = [],
 ): Promise<ShippingQuote[]> {
   const digits = cep.replace(/\D/g, "");
   if (digits.length !== 8) return [];

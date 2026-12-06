@@ -115,7 +115,7 @@ export function CartView() {
         >
           {isAuthenticated ? "Finalizar compra" : "Entrar e finalizar"}
         </ShopButton>
-        <ShippingCalculator items={lines.map((l) => ({ productId: l.productId, quantity: l.quantity }))} />
+        <ShippingCalculator items={lines.map((l) => ({ productId: l.productId, quantity: l.quantity, size: l.size }))} />
       </aside>
     </div>
   );

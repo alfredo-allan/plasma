@@ -210,7 +210,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
 
           <ShareActions productName={product.name} />
 
-          {!comingSoon && <ShippingCalculator items={[{ productId: product.id, quantity: 1 }]} />}
+          {!comingSoon && <ShippingCalculator items={[{ productId: product.id, quantity: 1, size }]} />}
 
           <SpecsAccordion product={product} />
         </div>

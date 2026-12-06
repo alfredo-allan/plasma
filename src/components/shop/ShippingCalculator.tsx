@@ -16,7 +16,7 @@ type Status = "idle" | "loading" | "done" | "error";
  * Quando o backend Flask tiver um endpoint real de frete, só essa função
  * muda - o componente continua igual.
  */
-export function ShippingCalculator({ items = [] }: { items?: { productId: string; quantity: number }[] } = {}) {
+export function ShippingCalculator({ items = [] }: { items?: { productId: string; quantity: number; size?: string | null }[] } = {}) {
   const [cep, setCep] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [options, setOptions] = useState<ShippingOption[]>([]);

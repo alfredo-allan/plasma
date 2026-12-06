@@ -53,7 +53,9 @@ export interface AdminProductPayload {
   stockMatrix?: Record<string, Record<string, number>>;
   /** Tabela de medidas - null remove */
   sizeChart?: { label: string; unit: string; values: Record<string, number> }[] | null;
-  /** Frete: peso da peça embalada (g) e embalagem (cm) */
+  /** Frete: peso da PEÇA por tamanho, sem embalagem ({"M": 280, "G": 300}) */
+  sizeWeights?: Record<string, number>;
+  /** Frete: peso padrão da peça (tamanhos sem peso próprio), sem embalagem */
   weightGrams?: number;
   packageWidthCm?: number;
   packageLengthCm?: number;
@@ -102,7 +104,7 @@ interface RawProductDetail {
   sizeStock: Record<string, number> | null;
   stockMatrix?: Record<string, Record<string, number>> | null;
   sizeChart?: { label: string; unit: string; values: Record<string, number> }[] | null;
-  shipping?: { weightGrams: number; widthCm: number; lengthCm: number; heightCm: number };
+  shipping?: { sizeWeights?: Record<string, number>; weightGrams: number; widthCm: number; lengthCm: number; heightCm: number };
 }
 
 interface RawProductDetailResponse {
@@ -145,6 +147,7 @@ export async function getAdminProductDetail(slug: string): Promise<AdminProductD
     sizeStock: p.sizeStock ?? null,
     stockMatrix: p.stockMatrix ?? null,
     sizeChart: p.sizeChart ?? null,
+    sizeWeights: p.shipping?.sizeWeights ?? {},
     weightGrams: p.shipping?.weightGrams,
     packageWidthCm: p.shipping?.widthCm,
     packageLengthCm: p.shipping?.lengthCm,
