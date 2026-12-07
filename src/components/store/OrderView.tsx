@@ -8,6 +8,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Package } from "lucide-react";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { getOrderById, type OrderDetail } from "@/lib/backend/orders";
+import { getMyReviews, type OwnReview } from "@/lib/backend/reviews";
+import { OrderItemReview } from "./OrderItemReview";
 import { usePaymentStatus } from "@/lib/hooks/usePaymentStatus";
 import { ApiError } from "@/lib/apiClient";
 import { formatBRL } from "@/lib/shop/format";
@@ -49,6 +51,18 @@ export function OrderView({ orderId }: { orderId: string }) {
   }, [token, orderId]);
 
   // pagamento ainda pendente: a página se atualiza sozinha quando cair
+  // pedido entregue: cada peça pode ser avaliada (uma avaliação por produto)
+  const [myReviews, setMyReviews] = useState<Record<string, OwnReview> | null>(null);
+  const delivered = order?.status === "entregue";
+  useEffect(() => {
+    if (!delivered || !token) return;
+    getMyReviews(token)
+      .then((list) => setMyReviews(Object.fromEntries(list.map((r) => [r.productId, r]))))
+      .catch(() => setMyReviews({}));
+  }, [delivered, token]);
+  useEffect(() => {
+    if (myReviews && window.location.hash === "#avaliar") document.getElementById("avaliar")?.scrollIntoView({ behavior: "smooth" });
+  }, [myReviews]);
   const pending = order?.payment?.status === "pending" && order.status !== "cancelado";
   const live = usePaymentStatus(token, orderId, pending);
   const [justPaid, setJustPaid] = useState(false);
@@ -136,9 +150,9 @@ export function OrderView({ orderId }: { orderId: string }) {
       )}
 
       <div className="grid gap-6 lg:grid-cols-[1.6fr,1fr] lg:items-start">
-        <ul className="flex flex-col border-2 border-black bg-white">
-          {order.items.map((item) => (
-            <li key={`${item.productId}-${item.color}-${item.size}`} className="flex gap-4 border-b-2 border-black p-4 last:border-b-0">
+        <ul id="avaliar" className="flex scroll-mt-32 flex-col border-2 border-black bg-white">
+          {order.items.map((item, index) => (
+            <li key={`${item.productId}-${item.color}-${item.size}`} className="flex flex-wrap gap-4 border-b-2 border-black p-4 last:border-b-0">
               <div className="relative size-20 shrink-0 bg-brand-gray">
                 <ProductImage
                   src={item.imageUrl}
@@ -158,6 +172,17 @@ export function OrderView({ orderId }: { orderId: string }) {
                 </span>
               </div>
               <span className="text-sm font-bold">{formatBRL(cents(item.price) * item.quantity)}</span>
+              <div className="w-full empty:hidden">
+                  {/* uma avaliação por produto: o formulário vai só na 1ª linha dele */}
+                  {delivered && token && myReviews && order.items.findIndex((i) => i.productId === item.productId) === index && (
+                    <OrderItemReview
+                      slug={item.slug}
+                      token={token}
+                      existing={myReviews[item.productId] ?? null}
+                      onSaved={(review) => setMyReviews((cur) => ({ ...(cur ?? {}), [item.productId]: review }))}
+                    />
+                  )}
+              </div>
             </li>
           ))}
         </ul>

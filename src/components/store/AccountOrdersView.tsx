@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ChevronRight, Package } from "lucide-react";
+import { ChevronRight, Package, Star } from "lucide-react";
 import { useRequireAuth } from "@/lib/hooks/useRequireAuth";
 import { getRecentOrders, type Order } from "@/lib/backend/orders";
+import { getMyReviews } from "@/lib/backend/reviews";
 import { formatBRL } from "@/lib/shop/format";
 import { FormAlert } from "@/components/auth/fields";
 import { ShopButton } from "@/components/shop/ShopButton";
@@ -18,12 +19,18 @@ export function AccountOrdersView() {
   const { token } = useRequireAuth("/conta/pedidos");
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [error, setError] = useState<"missing" | "other" | null>(null);
+  // produtos que o cliente já avaliou - pedido entregue com peça sem
+  // avaliação ganha o selo "Avaliar"
+  const [reviewed, setReviewed] = useState<Set<string> | null>(null);
 
   useEffect(() => {
     if (!token) return;
     getRecentOrders(token)
       .then(setOrders)
       .catch((err) => setError(isBackendMissing(err) ? "missing" : "other"));
+    getMyReviews(token)
+      .then((list) => setReviewed(new Set(list.map((r) => r.productId))))
+      .catch(() => setReviewed(null));
   }, [token]);
 
   return (
@@ -51,15 +58,24 @@ export function AccountOrdersView() {
                 ? Math.round(order.total * 100)
                 : order.items.reduce((sum, i) => sum + Math.round(i.price * 100) * i.quantity, 0);
             const count = order.items.reduce((sum, i) => sum + i.quantity, 0);
+            const toReview = order.status === "entregue" && reviewed !== null && order.items.some((i) => !reviewed.has(i.productId));
             return (
               <li key={order.id} className="border-b-2 border-black last:border-b-0">
-                <Link href={`/pedido/${encodeURIComponent(order.id)}`} className="group flex items-center gap-4 p-4 hover:bg-brand-gray sm:p-5">
+                <Link
+                  href={`/pedido/${encodeURIComponent(order.id)}${toReview ? "#avaliar" : ""}`}
+                  className="group flex items-center gap-4 p-4 hover:bg-brand-gray sm:p-5"
+                >
                   <div className="flex flex-1 flex-col gap-1">
                     <span className="font-sans uppercase">{order.id}</span>
                     <span className="text-xs text-zinc-500">
                       {formatDate(order.placedAt)} · {count} {count === 1 ? "item" : "itens"} · {formatBRL(total)}
                     </span>
                   </div>
+                  {toReview && (
+                    <span className="inline-flex items-center gap-1 border-2 border-black bg-brand-pink px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
+                      <Star className="size-3" aria-hidden /> Avaliar
+                    </span>
+                  )}
                   <OrderStatusBadge status={order.status} />
                   <ChevronRight className="size-5 text-zinc-400 group-hover:text-black" />
                 </Link>
