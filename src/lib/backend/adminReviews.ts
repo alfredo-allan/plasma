@@ -114,15 +114,29 @@ interface AdminReviewInvitesResponse {
  * servidor, caso em que `<AdminReviewsTab/>` monta a URL na hora com
  * `window.location.origin`.
  */
+export interface ReviewInviteEmail {
+  /** manda o link por e-mail (template da Plasma) além de devolver ele */
+  sendEmail: boolean;
+  /** só no convite por produto (cliente sem cadastro) */
+  email?: string;
+  name?: string;
+}
+
 export async function createReviewInvite(
   token: string,
   target: { orderItemId: number } | { productId: string },
-): Promise<{ token: string; link: string | null; invite: AdminReviewInvite }> {
-  return apiFetch<{ token: string; link: string | null; invite: AdminReviewInvite }>("/admin/review-invites", {
-    method: "POST",
-    token,
-    body: target,
-  });
+  email?: ReviewInviteEmail,
+): Promise<{ token: string; link: string | null; invite: AdminReviewInvite; emailedTo: string | null }> {
+  return apiFetch<{ token: string; link: string | null; invite: AdminReviewInvite; emailedTo: string | null }>(
+    "/admin/review-invites",
+    { method: "POST", token, body: { ...target, ...(email?.sendEmail ? email : {}) } },
+  );
+}
+
+/** Catálogo pra escolher o produto do convite "por produto". */
+export async function listInviteProducts(): Promise<{ id: string; title: string; slug: string }[]> {
+  const data = await apiFetch<{ items: { id: string; title: string; slug: string }[] }>("/products?perPage=100");
+  return data.items;
 }
 
 /** `GET /api/v1/admin/review-invites` - convites já gerados, mais recente primeiro. */

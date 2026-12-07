@@ -17,6 +17,7 @@ import { SizeSelector } from "./SizeSelector";
 import { PriceBlock } from "./PriceBlock";
 import { StarRating } from "./StarRating";
 import { CouponTag } from "./CouponTag";
+import { ProductReviews } from "./ProductReviews";
 import { ShippingCalculator } from "./ShippingCalculator";
 import { SpecsAccordion } from "./SpecsAccordion";
 import { ShareActions } from "./ShareActions";
@@ -124,7 +125,9 @@ export function ProductDetailClient({ product }: { product: Product }) {
                 )}
               </p>
             ) : (
-              <StarRating rating={product.reviews.average} count={product.reviews.count} />
+              <a href="#avaliacoes" className="hover:opacity-80" aria-label="Ver avaliações">
+                <StarRating rating={product.reviews.average} count={product.reviews.count} />
+              </a>
             )}
           </div>
 
@@ -215,6 +218,8 @@ export function ProductDetailClient({ product }: { product: Product }) {
           <SpecsAccordion product={product} />
         </div>
       </div>
+
+      <ProductReviews slug={product.slug} />
 
       {!waitReason && <StickyAddToCartBar priceCents={product.priceCents} onAddToCart={handleAddToCart} />}
     </div>
