@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/apiClient";
 import { AdminButton, LoadError, Loading, Panel } from "./ui";
 import { useAdminData } from "./useAdminData";
 import { ShippingPackagePanel } from "./ShippingPackagePanel";
+import { ShippingDiagnosePanel } from "./ShippingDiagnosePanel";
 
 /**
  * Aba "Integrações" - Mercado Pago (pagamento) e Melhor Envio (frete e
@@ -77,6 +78,7 @@ export function AdminIntegrationsTab() {
       ))}
       {message && <p className="border-2 border-brand-plasma p-3 text-sm lg:col-span-2">{message}</p>}
       <ShippingPackagePanel />
+      {token && <ShippingDiagnosePanel token={token} />}
     </div>
   );
 }

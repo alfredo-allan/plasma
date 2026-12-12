@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { rankShipping, SHIPPING_TAG_LABEL, type ShippingTag } from "@/lib/shop/bestShipping";
 import { Truck } from "lucide-react";
 import { calculateShipping } from "@/lib/shop/api";
 import { ShippingOption } from "@/lib/shop/types";
@@ -20,6 +21,7 @@ export function ShippingCalculator({ items = [] }: { items?: { productId: string
   const [cep, setCep] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [options, setOptions] = useState<ShippingOption[]>([]);
+  const [showAll, setShowAll] = useState(false);
 
   async function handleSubmit(e?: FormEvent, cepOverride?: string) {
     e?.preventDefault();
@@ -73,21 +75,37 @@ export function ShippingCalculator({ items = [] }: { items?: { productId: string
       )}
 
       {status === "done" && (
-        <ul className="flex flex-col gap-2 text-sm">
-          {options.map((option) => (
-            <li
-              key={option.id}
-              className="flex items-center justify-between rounded-lg bg-white/60 px-3.5 py-2.5 ring-1 ring-stone-200"
-            >
-              <span>
-                {option.label} · até {option.etaDays} dias úteis
-              </span>
-              <span className="font-bold">
-                {option.price === 0 ? "Grátis" : formatBRL(option.price)}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <div className="flex flex-col gap-2 text-sm">
+          {(() => {
+            const { best, rest } = rankShipping(options, (o) => o.price, (o) => o.etaDays);
+            const shown = [...best, ...(showAll ? rest.map((item) => ({ item, tags: [] as ShippingTag[] })) : [])];
+            return (
+              <>
+                <ul className="flex flex-col gap-2">
+                  {shown.map(({ item: option, tags }) => (
+                    <li key={option.id} className="flex items-center justify-between gap-3 border-2 border-black bg-white px-3.5 py-2.5">
+                      <span>
+                        {option.label}
+                        {tags.map((t) => (
+                          <span key={t} className="ml-1.5 inline-block border border-black bg-brand-pink px-1.5 align-middle font-mono text-[10px] font-bold uppercase">
+                            {SHIPPING_TAG_LABEL[t]}
+                          </span>
+                        ))}
+                        <span className="block text-xs text-zinc-500">até {option.etaDays} dias úteis</span>
+                      </span>
+                      <span className="font-bold">{option.price === 0 ? "Grátis" : formatBRL(option.price)}</span>
+                    </li>
+                  ))}
+                </ul>
+                {rest.length > 0 && (
+                  <button type="button" onClick={() => setShowAll((v) => !v)} className="self-start text-xs font-bold underline underline-offset-4 hover:text-brand-plasma">
+                    {showAll ? "Mostrar só as melhores" : `Ver todas as opções (${options.length})`}
+                  </button>
+                )}
+              </>
+            );
+          })()}
+        </div>
       )}
 
       <CepFinder

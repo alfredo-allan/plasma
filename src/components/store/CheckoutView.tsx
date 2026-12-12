@@ -1,11 +1,14 @@
 "use client";
 
+import Link from "next/link";
+
 import clsx from "clsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CreditCard, Landmark, MapPin, Plus, QrCode, Truck, Handshake } from "lucide-react";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { cartSubtotalCents, clearCart, useCart } from "@/lib/shop/cart";
+import { rankShipping, SHIPPING_TAG_LABEL, type ShippingTag } from "@/lib/shop/bestShipping";
 import { formatBRL } from "@/lib/shop/format";
 import { ApiError } from "@/lib/apiClient";
 import { getSavedAddresses, saveAddress, type SavedAddress } from "@/lib/backend/addresses";
@@ -71,6 +74,7 @@ export function CheckoutView() {
 
   const [delivery, setDelivery] = useState<DeliveryMethod>("melhor_envio");
   const [quotes, setQuotes] = useState<ShippingQuote[] | null>(null);
+  const [allQuotes, setAllQuotes] = useState(false);
   const [quoteId, setQuoteId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [documentValue, setDocumentValue] = useState("");
@@ -118,7 +122,8 @@ export function CheckoutView() {
       lines.map((l) => ({ productId: l.productId, quantity: l.quantity, size: l.size })),
     ).then((options) => {
       setQuotes(options);
-      setQuoteId(options[0]?.id ?? null);
+      // já vem marcada a mais barata
+      setQuoteId(rankShipping(options, (q) => q.price, (q) => q.estimatedDays).best[0]?.item.id ?? null);
     });
   }, [delivery, address, lines]);
 
@@ -289,18 +294,40 @@ export function CheckoutView() {
                 <FormAlert>Não encontramos opções de frete pra esse CEP. Tente combinar a entrega com a loja.</FormAlert>
               ) : (
                 <div className="flex flex-col gap-2">
-                  {quotes.map((q) => (
-                    <label key={q.id} className={option(q.id === quoteId)}>
-                      <input type="radio" name="quote" checked={q.id === quoteId} onChange={() => setQuoteId(q.id)} className="mt-1 accent-[#DD3726]" />
-                      <span className="flex flex-1 items-center justify-between gap-3 text-sm">
-                        <span>
-                          <strong>{q.carrier}</strong> · {q.service}
-                          <span className="block text-xs text-zinc-500">até {q.estimatedDays} dias úteis</span>
-                        </span>
-                        <strong>{q.price === 0 ? "Grátis" : formatBRL(Math.round(q.price * 100))}</strong>
-                      </span>
-                    </label>
-                  ))}
+                  {(() => {
+                    const { best, rest } = rankShipping(quotes, (q) => q.price, (q) => q.estimatedDays);
+                    // opção escolhida em "ver todas" continua visível mesmo recolhendo
+                    const shown = [
+                      ...best,
+                      ...rest.filter((q) => allQuotes || q.id === quoteId).map((item) => ({ item, tags: [] as ShippingTag[] })),
+                    ];
+                    return (
+                      <>
+                        {shown.map(({ item: q, tags }) => (
+                          <label key={q.id} className={option(q.id === quoteId)}>
+                            <input type="radio" name="quote" checked={q.id === quoteId} onChange={() => setQuoteId(q.id)} className="mt-1 accent-[#DD3726]" />
+                            <span className="flex flex-1 items-center justify-between gap-3 text-sm">
+                              <span>
+                                <strong>{q.carrier}</strong> · {q.service}
+                                {tags.map((t) => (
+                                  <span key={t} className="ml-1.5 inline-block border border-black bg-brand-pink px-1.5 align-middle font-mono text-[10px] font-bold uppercase">
+                                    {SHIPPING_TAG_LABEL[t]}
+                                  </span>
+                                ))}
+                                <span className="block text-xs text-zinc-500">até {q.estimatedDays} dias úteis</span>
+                              </span>
+                              <strong>{q.price === 0 ? "Grátis" : formatBRL(Math.round(q.price * 100))}</strong>
+                            </span>
+                          </label>
+                        ))}
+                        {rest.length > 0 && (
+                          <button type="button" onClick={() => setAllQuotes((v) => !v)} className="self-start text-xs font-bold underline underline-offset-4 hover:text-brand-plasma">
+                            {allQuotes ? "Mostrar só as melhores" : `Ver todas as opções (${quotes.length})`}
+                          </button>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
               )}
               <Field
@@ -387,6 +414,12 @@ export function CheckoutView() {
         <ShopButton size="lg" className="w-full" disabled={submitting} onClick={handleSubmit}>
           {submitting ? "Processando…" : payment === "pix" ? "Gerar PIX" : payment === "credito" ? "Pagar com cartão" : "Ir para o pagamento"}
         </ShopButton>
+          <p className="text-center text-xs text-zinc-500">
+            Ao finalizar, você concorda com os{" "}
+            <Link href="/termos" className="underline underline-offset-2 hover:text-brand-plasma">Termos de Uso</Link> e a{" "}
+            <Link href="/privacidade" className="underline underline-offset-2 hover:text-brand-plasma">Política de Privacidade</Link>. Trocas em{" "}
+            <Link href="/trocas" className="underline underline-offset-2 hover:text-brand-plasma">Trocas e Devoluções</Link>.
+          </p>
         <p className="text-center text-xs text-zinc-500">Pagamento processado pelo Mercado Pago.</p>
       </aside>
     </div>

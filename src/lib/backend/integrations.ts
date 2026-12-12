@@ -66,3 +66,15 @@ export async function saveShippingPackage(token: string, pkg: ShippingPackage): 
   });
   return data.package;
 }
+
+export interface ShippingDiagnosis {
+  cep: string;
+  options: { id: string; carrier: string; service: string; price: number; estimatedDays: number }[];
+  /** serviços que o Melhor Envio recusou, com o motivo (ex.: Correios não habilitado) */
+  unavailable: { carrier: string | null; service: string | null; reason: string }[];
+  package: { width: number; height: number; length: number; weight: number };
+}
+
+export async function diagnoseShipping(token: string, cep: string): Promise<ShippingDiagnosis> {
+  return apiFetch<ShippingDiagnosis>(`/admin/shipping/diagnose?cep=${encodeURIComponent(cep)}`, { token });
+}

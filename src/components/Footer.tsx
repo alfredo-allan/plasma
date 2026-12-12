@@ -13,6 +13,7 @@ const NAVIGATION_ITEMS = [
   { text: "Contato", href: "/contato" },
   { text: "Termos de Uso", href: "/termos" },
   { text: "Privacidade", href: "/privacidade" },
+  { text: "Trocas", href: "/trocas" },
 ];
 
 // 5 variações do nosso shape (mesma identidade visual do Hero) caindo no footer

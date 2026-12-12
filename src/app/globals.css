@@ -229,3 +229,9 @@ html[data-entry-active] {
 @media (prefers-reduced-motion: reduce) {
   .notif-tag-in, .notif-bell { animation: none; }
 }
+
+/* Páginas legais (components/legal/LegalPage.tsx) */
+.legal-body ul { list-style: disc; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.legal-body strong { font-weight: 700; }
+.legal-body a { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.legal-body a:hover { color: #DD3726; }
