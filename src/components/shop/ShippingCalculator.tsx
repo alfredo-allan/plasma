@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { rankShipping, SHIPPING_TAG_LABEL, type ShippingTag } from "@/lib/shop/bestShipping";
+import { rankShipping, SHIPPING_TAG_LABEL } from "@/lib/shop/bestShipping";
 import { Truck } from "lucide-react";
 import { calculateShipping } from "@/lib/shop/api";
 import { ShippingOption } from "@/lib/shop/types";
@@ -21,7 +21,6 @@ export function ShippingCalculator({ items = [] }: { items?: { productId: string
   const [cep, setCep] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [options, setOptions] = useState<ShippingOption[]>([]);
-  const [showAll, setShowAll] = useState(false);
 
   async function handleSubmit(e?: FormEvent, cepOverride?: string) {
     e?.preventDefault();
@@ -77,8 +76,8 @@ export function ShippingCalculator({ items = [] }: { items?: { productId: string
       {status === "done" && (
         <div className="flex flex-col gap-2 text-sm">
           {(() => {
-            const { best, rest } = rankShipping(options, (o) => o.price, (o) => o.etaDays);
-            const shown = [...best, ...(showAll ? rest.map((item) => ({ item, tags: [] as ShippingTag[] })) : [])];
+            // só as melhores (mais barata, mais rápida, custo-benefício)
+            const shown = rankShipping(options, (o) => o.price, (o) => o.etaDays).best;
             return (
               <>
                 <ul className="flex flex-col gap-2">
@@ -97,11 +96,6 @@ export function ShippingCalculator({ items = [] }: { items?: { productId: string
                     </li>
                   ))}
                 </ul>
-                {rest.length > 0 && (
-                  <button type="button" onClick={() => setShowAll((v) => !v)} className="self-start text-xs font-bold underline underline-offset-4 hover:text-brand-plasma">
-                    {showAll ? "Mostrar só as melhores" : `Ver todas as opções (${options.length})`}
-                  </button>
-                )}
               </>
             );
           })()}

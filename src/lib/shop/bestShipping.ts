@@ -1,10 +1,14 @@
 /**
- * Escolhe o que mostrar primeiro na cotação de frete: a opção MAIS BARATA e
- * a MAIS RÁPIDA (às vezes são a mesma). O resto fica atrás de "ver todas",
- * ordenado por preço - o cliente decide rápido sem uma lista de 8 serviços.
- * Usado na calculadora do produto/carrinho e no checkout.
+ * O que o cliente vê na cotação de frete: só as MELHORES (até 3), nunca a
+ * lista inteira do Melhor Envio (que passa de 10 serviços):
+ * - a mais BARATA;
+ * - a mais RÁPIDA;
+ * - a de melhor CUSTO-BENEFÍCIO entre as outras (preço e prazo somados,
+ *   cada um normalizado de 0 a 1) - só entra se for diferente das duas.
+ * Usado na calculadora do produto/carrinho e no checkout. O painel
+ * ("Testar frete") ainda mostra o `rest`.
  */
-export type ShippingTag = "barato" | "rapido";
+export type ShippingTag = "barato" | "rapido" | "equilibrado";
 
 export interface RankedShipping<T> {
   item: T;
@@ -28,11 +32,23 @@ export function rankShipping<T>(
           { item: cheapest, tags: ["barato"] },
           { item: fastest, tags: ["rapido"] },
         ];
-  const rest = byPrice.filter((i) => i !== cheapest && i !== fastest);
-  return { best, rest };
+
+  const others = byPrice.filter((i) => i !== cheapest && i !== fastest);
+  if (others.length > 0 && cheapest !== fastest) {
+    const [pMin, pMax] = [price(cheapest), Math.max(...list.map(price))];
+    const [dMin, dMax] = [days(fastest), Math.max(...list.map(days))];
+    const norm = (v: number, min: number, max: number) => (max > min ? (v - min) / (max - min) : 0);
+    const score = (i: T) => norm(price(i), pMin, pMax) + norm(days(i), dMin, dMax);
+    const balanced = [...others].sort((a, b) => score(a) - score(b) || price(a) - price(b))[0];
+    // só vale mostrar se for melhor que as duas pontas no somatório
+    if (score(balanced) < Math.min(score(cheapest), score(fastest))) best.push({ item: balanced, tags: ["equilibrado"] });
+  }
+  const shown = new Set(best.map((b) => b.item));
+  return { best, rest: byPrice.filter((i) => !shown.has(i)) };
 }
 
 export const SHIPPING_TAG_LABEL: Record<ShippingTag, string> = {
   barato: "Mais barato",
   rapido: "Mais rápido",
+  equilibrado: "Custo-benefício",
 };

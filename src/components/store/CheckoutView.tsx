@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { CreditCard, Landmark, MapPin, Plus, QrCode, Truck, Handshake } from "lucide-react";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { cartSubtotalCents, clearCart, useCart } from "@/lib/shop/cart";
-import { rankShipping, SHIPPING_TAG_LABEL, type ShippingTag } from "@/lib/shop/bestShipping";
+import { rankShipping, SHIPPING_TAG_LABEL } from "@/lib/shop/bestShipping";
 import { formatBRL } from "@/lib/shop/format";
 import { ApiError } from "@/lib/apiClient";
 import { getSavedAddresses, saveAddress, type SavedAddress } from "@/lib/backend/addresses";
@@ -74,7 +74,6 @@ export function CheckoutView() {
 
   const [delivery, setDelivery] = useState<DeliveryMethod>("melhor_envio");
   const [quotes, setQuotes] = useState<ShippingQuote[] | null>(null);
-  const [allQuotes, setAllQuotes] = useState(false);
   const [quoteId, setQuoteId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [documentValue, setDocumentValue] = useState("");
@@ -295,12 +294,8 @@ export function CheckoutView() {
               ) : (
                 <div className="flex flex-col gap-2">
                   {(() => {
-                    const { best, rest } = rankShipping(quotes, (q) => q.price, (q) => q.estimatedDays);
-                    // opção escolhida em "ver todas" continua visível mesmo recolhendo
-                    const shown = [
-                      ...best,
-                      ...rest.filter((q) => allQuotes || q.id === quoteId).map((item) => ({ item, tags: [] as ShippingTag[] })),
-                    ];
+                    // só as melhores (mais barata, mais rápida, custo-benefício)
+                    const shown = rankShipping(quotes, (q) => q.price, (q) => q.estimatedDays).best;
                     return (
                       <>
                         {shown.map(({ item: q, tags }) => (
@@ -320,11 +315,6 @@ export function CheckoutView() {
                             </span>
                           </label>
                         ))}
-                        {rest.length > 0 && (
-                          <button type="button" onClick={() => setAllQuotes((v) => !v)} className="self-start text-xs font-bold underline underline-offset-4 hover:text-brand-plasma">
-                            {allQuotes ? "Mostrar só as melhores" : `Ver todas as opções (${quotes.length})`}
-                          </button>
-                        )}
                       </>
                     );
                   })()}
