@@ -1,10 +1,9 @@
 /**
- * O que o cliente vê na cotação de frete: só as MELHORES (até 3), nunca a
- * lista inteira do Melhor Envio (que passa de 10 serviços):
+ * O que o cliente vê na cotação de frete: sempre as 3 MELHORES (ou menos,
+ * se o destino tiver menos), nunca a lista inteira do Melhor Envio:
  * - a mais BARATA;
- * - a mais RÁPIDA;
- * - a de melhor CUSTO-BENEFÍCIO entre as outras (preço e prazo somados,
- *   cada um normalizado de 0 a 1) - só entra se for diferente das duas.
+ * - a mais RÁPIDA (se for a mesma, sobra mais uma vaga);
+ * - completa com as de melhor CUSTO-BENEFÍCIO.
  * Usado na calculadora do produto/carrinho e no checkout. O painel
  * ("Testar frete") ainda mostra o `rest`.
  */
@@ -14,6 +13,9 @@ export interface RankedShipping<T> {
   item: T;
   tags: ShippingTag[];
 }
+
+/** quantas opções o cliente vê (a lista do Melhor Envio passa de 10) */
+export const MAX_SHOWN = 3;
 
 export function rankShipping<T>(
   list: T[],
@@ -33,15 +35,17 @@ export function rankShipping<T>(
           { item: fastest, tags: ["rapido"] },
         ];
 
-  const others = byPrice.filter((i) => i !== cheapest && i !== fastest);
-  if (others.length > 0 && cheapest !== fastest) {
-    const [pMin, pMax] = [price(cheapest), Math.max(...list.map(price))];
-    const [dMin, dMax] = [days(fastest), Math.max(...list.map(days))];
-    const norm = (v: number, min: number, max: number) => (max > min ? (v - min) / (max - min) : 0);
-    const score = (i: T) => norm(price(i), pMin, pMax) + norm(days(i), dMin, dMax);
-    const balanced = [...others].sort((a, b) => score(a) - score(b) || price(a) - price(b))[0];
-    // só vale mostrar se for melhor que as duas pontas no somatório
-    if (score(balanced) < Math.min(score(cheapest), score(fastest))) best.push({ item: balanced, tags: ["equilibrado"] });
+  // completa até 3 com as de melhor custo-benefício (preço e prazo somados,
+  // cada um normalizado de 0 a 1); a 1ª que entrar ganha o selo
+  const [pMin, pMax] = [price(cheapest), Math.max(...list.map(price))];
+  const [dMin, dMax] = [days(fastest), Math.max(...list.map(days))];
+  const norm = (v: number, min: number, max: number) => (max > min ? (v - min) / (max - min) : 0);
+  const score = (i: T) => norm(price(i), pMin, pMax) + norm(days(i), dMin, dMax);
+  const others = byPrice
+    .filter((i) => i !== cheapest && i !== fastest)
+    .sort((a, b) => score(a) - score(b) || price(a) - price(b));
+  for (const [n, item] of others.slice(0, MAX_SHOWN - best.length).entries()) {
+    best.push({ item, tags: n === 0 ? ["equilibrado"] : [] });
   }
   const shown = new Set(best.map((b) => b.item));
   return { best, rest: byPrice.filter((i) => !shown.has(i)) };
