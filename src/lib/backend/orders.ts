@@ -1,6 +1,8 @@
 import { apiFetch, resolveMediaUrl } from "../apiClient";
 
 export interface OrderItem {
+  /** id do item no pedido (troca/devolução escolhe por ele) */
+  id?: number;
   /** Id real do produto no backend - usado por `<OrderReviewForm/>` pra
    * chamar `POST /api/v1/products/{slug}/reviews` (a rota em si é por
    * `slug`, mas o id é o que liga este item à avaliação que o cliente já

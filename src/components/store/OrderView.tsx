@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/hooks/useAuth";
 import { getOrderById, type OrderDetail } from "@/lib/backend/orders";
 import { getMyReviews, type OwnReview } from "@/lib/backend/reviews";
 import { OrderItemReview } from "./OrderItemReview";
+import { OrderReturnPanel } from "./OrderReturnPanel";
 import { usePaymentStatus } from "@/lib/hooks/usePaymentStatus";
 import { ApiError } from "@/lib/apiClient";
 import { formatBRL } from "@/lib/shop/format";
@@ -247,6 +248,8 @@ export function OrderView({ orderId }: { orderId: string }) {
           </Link>
         </aside>
       </div>
+
+      {delivered && token && <OrderReturnPanel orderId={order.id} items={order.items} token={token} />}
     </div>
   );
 }

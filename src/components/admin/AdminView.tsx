@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   ShieldCheck,
   PackageCheck,
+  RotateCcw,
   Wallet,
   ClipboardList,
   LayoutDashboard,
@@ -37,6 +38,7 @@ import { AdminTaskProvider } from "./AdminTask";
 import { AdminInventoryTab } from "./AdminInventoryTab";
 import { AdminCustomersTab } from "./AdminCustomersTab";
 import { AdminReviewsTab } from "./AdminReviewsTab";
+import { AdminReturnsTab } from "./AdminReturnsTab";
 import { AdminWaitlistTab } from "./AdminWaitlistTab";
 import { AdminIntegrationsTab } from "./AdminIntegrationsTab";
 
@@ -44,6 +46,7 @@ const TABS = [
   { id: "resumo", label: "Resumo", icon: LayoutDashboard },
   { id: "pedidos", label: "Pedidos", icon: ClipboardList },
   { id: "expedicao", label: "Expedição", icon: PackageCheck },
+  { id: "devolucoes", label: "Devoluções", icon: RotateCcw },
   { id: "financeiro", label: "Financeiro", icon: Wallet },
   { id: "home", label: "Home", icon: House },
   { id: "pagina-produtos", label: "Pág. Produtos", icon: LayoutGrid },
@@ -159,6 +162,7 @@ export function AdminView() {
         {tab === "resumo" && <AdminOverviewTab onOpenOrders={() => go("pedidos")} />}
         {tab === "pedidos" && <AdminOrdersTab />}
         {tab === "expedicao" && <AdminExpeditionTab onChanged={refreshPending} />}
+        {tab === "devolucoes" && <AdminReturnsTab />}
         {tab === "financeiro" && <AdminFinanceTab />}
         {tab === "home" && <AdminHomeTab />}
         {tab === "pagina-produtos" && <AdminProductsPageTab />}
