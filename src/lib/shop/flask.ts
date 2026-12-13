@@ -61,6 +61,7 @@ export interface FlaskProduct {
   createdAt: string | null;
   // só no detalhe
   styleCode?: string | null;
+  specs?: { label: string; value: string }[] | null;
   description?: string | null;
   specimenImages?: string[];
   /** Só no detalhe, e só enquanto não está à venda */
@@ -146,7 +147,8 @@ export function mapProduct(p: FlaskProduct): Product {
     };
   });
 
-  const specs = p.styleCode ? [{ label: "Código", value: p.styleCode }] : [];
+  // especificações cadastradas no painel; o código do modelo vai por último
+  const specs = [...(p.specs ?? []), ...(p.styleCode ? [{ label: "Código", value: p.styleCode }] : [])];
 
   return {
     id: p.id,

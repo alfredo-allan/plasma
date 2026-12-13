@@ -9,6 +9,7 @@ import { CreditCard, Landmark, MapPin, Plus, QrCode, Truck, Handshake } from "lu
 import { useAuth } from "@/lib/hooks/useAuth";
 import { cartSubtotalCents, clearCart, useCart } from "@/lib/shop/cart";
 import { rankShipping, SHIPPING_TAG_LABEL } from "@/lib/shop/bestShipping";
+import { FreeShippingNote } from "@/components/shop/FreeShippingNote";
 import { formatBRL } from "@/lib/shop/format";
 import { ApiError } from "@/lib/apiClient";
 import { getSavedAddresses, saveAddress, type SavedAddress } from "@/lib/backend/addresses";
@@ -264,6 +265,7 @@ export function CheckoutView() {
           <h2 id="co-delivery" className="mb-4 flex items-center gap-2 font-sans uppercase">
             <Truck className="size-5" /> 2. Entrega
           </h2>
+          <FreeShippingNote detail className="-mt-2 mb-4" />
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={option(delivery === "melhor_envio")}>
               <input type="radio" name="delivery" checked={delivery === "melhor_envio"} onChange={() => setDelivery("melhor_envio")} className="mt-1 accent-[#DD3726]" />

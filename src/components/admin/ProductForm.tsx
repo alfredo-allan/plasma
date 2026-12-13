@@ -20,6 +20,9 @@ import { RichTextEditor } from "./RichTextEditor";
 import { SIZE_CHART_PRESETS, SizeChartEditor, toDraft, toPayload, type SizeChartDraftRow } from "./SizeChartEditor";
 import { useAdminTask } from "./AdminTask";
 
+/** linhas sugeridas num produto novo (só o nome; o valor fica pra preencher) */
+const SPECS_TEMPLATE = ["Composição", "Gramatura", "Modelagem", "Gola", "Estampa", "Cuidados"];
+
 const SIZE_PRESETS: Record<string, string[]> = {
   Letras: ["P", "M", "G", "GG"],
   Numeração: ["38", "40", "42", "44", "46"],
@@ -51,6 +54,10 @@ export function ProductForm({ categories, product, onSaved, onCancel }: Props) {
   const [price, setPrice] = useState(product ? String(product.price).replace(".", ",") : "");
   const [category, setCategory] = useState(product?.category ?? categories[0]?.id ?? "camisetas");
   const [description, setDescription] = useState(product?.description ?? "");
+  // Especificações técnicas (aba "Especificações técnicas" da PDP)
+  const [specs, setSpecs] = useState<{ label: string; value: string }[]>(
+    product?.specs?.length ? product.specs : SPECS_TEMPLATE.map((label) => ({ label, value: "" })),
+  );
   const [styleCode, setStyleCode] = useState(product?.styleCode ?? "");
   const [sizes, setSizes] = useState<string[]>(product?.sizes ?? SIZE_PRESETS.Letras);
   const [sizeDraft, setSizeDraft] = useState("");
@@ -212,6 +219,7 @@ export function ProductForm({ categories, product, onSaved, onCancel }: Props) {
       category,
       description: description.trim() || null,
       styleCode: styleCode.trim() || null,
+      specs: specs.map((r) => ({ label: r.label.trim(), value: r.value.trim() })).filter((r) => r.label && r.value),
       sizes,
       availability,
       isNew,
@@ -416,6 +424,48 @@ export function ProductForm({ categories, product, onSaved, onCancel }: Props) {
         Descrição
         <RichTextEditor value={description} onChange={setDescription} />
       </div>
+
+      <fieldset className="flex flex-col gap-2" data-testid="specs-editor">
+        <legend className="mb-1.5 text-xs font-bold uppercase tracking-wide">Especificações técnicas</legend>
+        <p className="text-xs text-zinc-500">Aparece na aba &quot;Especificações técnicas&quot; do produto. Linha sem valor não é publicada.</p>
+        {specs.map((row, i) => (
+          <div key={i} className="flex gap-2">
+            <input
+              className={clsx(inputClass, "w-36 shrink-0 sm:w-48")}
+              value={row.label}
+              maxLength={40}
+              placeholder="Ex.: Composição"
+              aria-label={`Nome da especificação ${i + 1}`}
+              onChange={(e) => setSpecs((cur) => cur.map((r, j) => (j === i ? { ...r, label: e.target.value } : r)))}
+            />
+            <input
+              className={clsx(inputClass, "min-w-0 flex-1")}
+              value={row.value}
+              maxLength={120}
+              placeholder="Valor"
+              aria-label={`Valor da especificação ${i + 1}`}
+              onChange={(e) => setSpecs((cur) => cur.map((r, j) => (j === i ? { ...r, value: e.target.value } : r)))}
+            />
+            <button
+              type="button"
+              aria-label="Remover linha"
+              onClick={() => setSpecs((cur) => cur.filter((_, j) => j !== i))}
+              className="shrink-0 border-2 border-black px-2 hover:bg-brand-plasma hover:text-white"
+            >
+              <Trash2 className="size-4" />
+            </button>
+          </div>
+        ))}
+        {specs.length < 20 && (
+          <button
+            type="button"
+            onClick={() => setSpecs((cur) => [...cur, { label: "", value: "" }])}
+            className="flex w-fit items-center gap-1.5 text-xs font-bold underline underline-offset-4 hover:text-brand-plasma"
+          >
+            <Plus className="size-3.5" /> Adicionar linha
+          </button>
+        )}
+      </fieldset>
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1.5 text-xs font-bold uppercase tracking-wide">Tamanhos</legend>

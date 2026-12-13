@@ -38,6 +38,8 @@ export interface AdminProductPayload {
   isNew?: boolean;
   isBestSeller?: boolean;
   styleCode?: string | null;
+  /** Especificações técnicas da PDP (Composição: 100% algodão) */
+  specs?: { label: string; value: string }[] | null;
   description?: string | null;
   availability?: "in_stock" | "coming_soon";
   imageUrl?: string | null;
@@ -97,6 +99,7 @@ interface RawProductDetail {
   hoverImageUrl: string | null;
   colors: ColorVariant[];
   styleCode: string | null;
+  specs: { label: string; value: string }[];
   description: string | null;
   sizes: string[];
   specimenImages: string[];
@@ -135,6 +138,7 @@ export async function getAdminProductDetail(slug: string): Promise<AdminProductD
     isNew: p.isNew,
     isBestSeller: p.isBestSeller,
     styleCode: p.styleCode,
+    specs: p.specs ?? [],
     description: p.description,
     availability: p.availability,
     imageUrl: p.imageUrl,

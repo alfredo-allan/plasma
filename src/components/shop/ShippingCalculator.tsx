@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { rankShipping, SHIPPING_TAG_LABEL } from "@/lib/shop/bestShipping";
+import { FreeShippingNote } from "./FreeShippingNote";
 import { Truck } from "lucide-react";
 import { calculateShipping } from "@/lib/shop/api";
 import { ShippingOption } from "@/lib/shop/types";
@@ -47,6 +48,7 @@ export function ShippingCalculator({ items = [] }: { items?: { productId: string
           <Truck className="size-4" /> Calcular frete
         </h3>
       </div>
+      <FreeShippingNote detail />
 
       <form onSubmit={handleSubmit} className="flex gap-2.5">
         <input
