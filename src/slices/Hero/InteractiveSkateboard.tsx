@@ -29,6 +29,9 @@ export function InteractiveSkateboard({
       <Canvas
         className="min-h-[60rem] w-full"
         camera={{ position: INITIAL_CAMERA_POSITION, fov: 55 }}
+        // iPhone: tela 3x e pouca memória pro WebGL - acima de 1.5 o Safari
+        // pode derrubar a aba ("houve um problema repetidamente")
+        dpr={[1, 1.5]}
       >
         <Suspense>
           <Scene

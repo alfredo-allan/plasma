@@ -18,7 +18,7 @@ export function Logo({ outlined = true, ...props }: LogoProps) {
     >
       <title>Plasma Skate Logo</title>
 
-      <g clipPath="url(#clip0_85_3)">
+      <g>
         <path
           fillRule="evenodd"
           clipRule="evenodd"
@@ -40,11 +40,6 @@ export function Logo({ outlined = true, ...props }: LogoProps) {
           <path key={path.d.slice(0, 16)} d={path.d} fill={path.fill} />
         ))}
       </g>
-      <defs>
-        <clipPath id="clip0_85_3">
-          <rect width="400" height="107" fill="white" />
-        </clipPath>
-      </defs>
     </svg>
   )
 }

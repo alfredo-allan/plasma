@@ -48,7 +48,7 @@ export default function EntryLogo3D({ flip }: Props) {
       onPointerCancel={() => (dragRef.current.active = false)}
     >
       <Canvas
-        dpr={[1, 1.75]}
+        dpr={[1, 1.5]}
         camera={{ position: [0, 0, 6], fov: 35 }}
         gl={{ antialias: true, alpha: true }}
       >
