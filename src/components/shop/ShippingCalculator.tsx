@@ -22,10 +22,9 @@ export function ShippingCalculator({ items = [] }: { items?: { productId: string
   const [cep, setCep] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [options, setOptions] = useState<ShippingOption[]>([]);
-  // com frete grátis o CEP não decide nada pro cliente - vira opcional
-  // ("Ver prazo pro meu CEP"), pra ninguém achar que precisa preencher
+  // com frete grátis o CEP não decide nada pro cliente: some o campo. O
+  // checkout escolhe sozinho o frete (mais barato/rápido) e mostra o prazo.
   const freeShipping = useFreeShipping();
-  const [open, setOpen] = useState(false);
 
   async function handleSubmit(e?: FormEvent, cepOverride?: string) {
     e?.preventDefault();
@@ -45,18 +44,11 @@ export function ShippingCalculator({ items = [] }: { items?: { productId: string
     }
   }
 
-  if (freeShipping && !open) {
+  if (freeShipping) {
     return (
       <div className="flex flex-col gap-2 border-t border-stone-300 pt-6">
         <FreeShippingNote />
-        <p className="text-xs text-zinc-600">O endereço você informa só no fechamento do pedido.</p>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="flex w-fit items-center gap-1.5 text-xs font-bold underline underline-offset-4 hover:text-brand-plasma"
-        >
-          <Truck className="size-3.5" /> Ver prazo de entrega pro meu CEP
-        </button>
+        <p className="text-xs text-zinc-600">A gente escolhe o melhor envio pra você, sem custo. O prazo aparece no fechamento do pedido.</p>
       </div>
     );
   }
@@ -65,10 +57,10 @@ export function ShippingCalculator({ items = [] }: { items?: { productId: string
     <div className="flex flex-col gap-3 border-t border-stone-300 pt-6">
       <div className="flex items-center justify-between">
         <h3 className="flex items-center gap-2 font-sans text-sm uppercase">
-          <Truck className="size-4" /> {freeShipping ? "Prazo de entrega" : "Calcular frete"}
+          <Truck className="size-4" /> Calcular frete
         </h3>
       </div>
-      <FreeShippingNote detail={!freeShipping} />
+      <FreeShippingNote detail />
 
       <form onSubmit={handleSubmit} className="flex gap-2.5">
         <input
@@ -98,10 +90,7 @@ export function ShippingCalculator({ items = [] }: { items?: { productId: string
       {status === "done" && (
         <div className="flex flex-col gap-2 text-sm">
           {(() => {
-            // frete grátis: só a opção grátis (a mais barata) - o cliente só quer o prazo
-            const ranked = rankShipping(options, (o) => o.price, (o) => o.etaDays).best;
-            const cheapest = ranked.find((r) => r.tags.includes("barato")) ?? ranked[0];
-            const shown = freeShipping && cheapest ? [{ ...cheapest, tags: [] }] : ranked;
+            const shown = rankShipping(options, (o) => o.price, (o) => o.etaDays).best;
             return (
               <>
                 <ul className="flex flex-col gap-2">
