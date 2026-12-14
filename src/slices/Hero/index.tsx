@@ -18,7 +18,7 @@ const HERO_TEXTS = {
   heading: "Mais sorte que juízo.",
   body: "Forjada no impacto, respeitada no asfalto. Onde a tradição encontra a marreta, a Plasma assina embaixo. Calce o peso de uma lenda nacional.",
   buttonText: "Começar Agora",
-  buttonLink: "/comecar"
+  buttonLink: "/produtos"
 };
 
 /**
