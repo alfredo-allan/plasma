@@ -15,7 +15,8 @@ import {
   type AdminOrderItem,
   type FulfillmentStage,
 } from "@/lib/backend/adminOrders";
-import { NOTE_PRESETS, SERIAL_OK, maskSerial, normalizeSerial } from "@/lib/backend/authNotes";
+import { SERIAL_OK, maskSerial, normalizeSerial } from "@/lib/backend/authNotes";
+import { useAuthNoteTypeOptions, type AuthNoteTypeOptionsState } from "@/lib/hooks/useAuthNoteTypeOptions";
 import { AdminButton, Empty, LoadError, Loading, Panel, PanelTitle, inputClass } from "./ui";
 import { PostingPointNote } from "./PostingPointNote";
 import { useAdminData } from "./useAdminData";
@@ -50,6 +51,7 @@ function since(iso: string | null | undefined) {
 
 export function AdminExpeditionTab({ onChanged }: { onChanged?: () => void }) {
   const { data, error, reload, token } = useAdminData(getExpedition);
+  const noteTypeCatalog = useAuthNoteTypeOptions(token);
   const refresh = () => {
     reload();
     onChanged?.();
@@ -80,13 +82,23 @@ export function AdminExpeditionTab({ onChanged }: { onChanged?: () => void }) {
           <Empty>Nenhum pedido pago esperando expedição. Quando o Mercado Pago aprovar um pagamento, ele aparece aqui e chega um e-mail pra loja.</Empty>
         </Panel>
       ) : (
-        data.items.map((order) => <ExpeditionCard key={order.id} order={order} token={token} onChanged={refresh} />)
+        data.items.map((order) => <ExpeditionCard key={order.id} order={order} token={token} noteTypeCatalog={noteTypeCatalog} onChanged={refresh} />)
       )}
     </div>
   );
 }
 
-function ExpeditionCard({ order, token, onChanged }: { order: AdminOrder; token: string; onChanged: () => void }) {
+function ExpeditionCard({
+  order,
+  token,
+  noteTypeCatalog,
+  onChanged,
+}: {
+  order: AdminOrder;
+  token: string;
+  noteTypeCatalog: AuthNoteTypeOptionsState;
+  onChanged: () => void;
+}) {
   const task = useAdminTask();
   const f = order.fulfillment!;
   const stageIdx = ORDER_OF.indexOf(f.stage);
@@ -141,7 +153,7 @@ function ExpeditionCard({ order, token, onChanged }: { order: AdminOrder; token:
       <div className="grid gap-5 p-5 lg:grid-cols-[1.5fr,1fr]">
         <div className="flex flex-col gap-4">
           {order.items.map((item) => (
-            <ItemRow key={item.id} order={order} item={item} token={token} onChanged={onChanged} />
+            <ItemRow key={item.id} order={order} item={item} token={token} noteTypeCatalog={noteTypeCatalog} onChanged={onChanged} />
           ))}
         </div>
 
@@ -285,7 +297,19 @@ function ExpeditionCard({ order, token, onChanged }: { order: AdminOrder; token:
   );
 }
 
-function ItemRow({ order, item, token, onChanged }: { order: AdminOrder; item: AdminOrderItem; token: string; onChanged: () => void }) {
+function ItemRow({
+  order,
+  item,
+  token,
+  noteTypeCatalog,
+  onChanged,
+}: {
+  order: AdminOrder;
+  item: AdminOrderItem;
+  token: string;
+  noteTypeCatalog: AuthNoteTypeOptionsState;
+  onChanged: () => void;
+}) {
   const linked = (order.authNotes ?? []).filter((n) => n.item?.id === item.id);
   const missing = Math.max(0, item.quantity - linked.length);
   return (
@@ -307,7 +331,7 @@ function ItemRow({ order, item, token, onChanged }: { order: AdminOrder; item: A
           <span className="text-zinc-500">{n.valueLabel}</span>
         </p>
       ))}
-      {missing > 0 && order.fulfillment?.separatedAt && <UnitNoteInput order={order} item={item} token={token} onChanged={onChanged} remaining={missing} />}
+      {missing > 0 && order.fulfillment?.separatedAt && <UnitNoteInput order={order} item={item} token={token} noteTypeCatalog={noteTypeCatalog} onChanged={onChanged} remaining={missing} />}
       {missing > 0 && !order.fulfillment?.separatedAt && <p className="text-xs text-zinc-500">Separe as peças pra vincular {missing} nota(s).</p>}
     </div>
   );
@@ -317,12 +341,14 @@ function UnitNoteInput({
   order,
   item,
   token,
+  noteTypeCatalog,
   onChanged,
   remaining,
 }: {
   order: AdminOrder;
   item: AdminOrderItem;
   token: string;
+  noteTypeCatalog: AuthNoteTypeOptionsState;
   onChanged: () => void;
   remaining: number;
 }) {
@@ -330,7 +356,7 @@ function UnitNoteInput({
   const [serial, setSerial] = useState("");
   const [preset, setPreset] = useState("");
   const ok = SERIAL_OK.test(normalizeSerial(serial));
-  const p = preset === "" ? null : NOTE_PRESETS[Number(preset)];
+  const p = noteTypeCatalog.options.find((type) => type.key === preset) ?? null;
 
   async function submit() {
     const done = await task.run(
@@ -340,7 +366,7 @@ function UnitNoteInput({
         t.step("Vinculando a nota à peça");
         return addItemAuthNote(token, order.id, item.id, {
           serial,
-          ...(p ? { denomination: p.denomination, currency: p.currency, portrait: p.portrait, stamp: p.stamp ?? null } : {}),
+          ...(p ? { denomination: p.denomination, currency: p.currency, portrait: p.portrait ?? null, stamp: p.stamp ?? null } : {}),
         });
       },
       { success: "Nota vinculada à peça." },
@@ -368,13 +394,25 @@ function UnitNoteInput({
         Cédula
         <select className={clsx(inputClass, "h-10 py-1 text-sm")} value={preset} onChange={(e) => setPreset(e.target.value)}>
           <option value="">Já cadastrada no estoque</option>
-          {NOTE_PRESETS.map((n, i) => (
-            <option key={i} value={i}>
-              {n.label} · {n.short}
+          {noteTypeCatalog.options.map((type) => (
+            <option key={type.key} value={type.key}>
+              {type.label}{type.short ? ` · ${type.short}` : ""}
             </option>
           ))}
         </select>
       </label>
+      {p?.description && <p className="w-full text-xs text-zinc-600">{p.description}</p>}
+      {Boolean(noteTypeCatalog.error) && (
+        <p className="w-full text-xs text-brand-plasma" role="alert">
+          Não foi possível carregar o catálogo da API; os tipos locais continuam disponíveis.
+          {noteTypeCatalog.error instanceof Error ? ` ${noteTypeCatalog.error.message}` : ""}
+        </p>
+      )}
+      {noteTypeCatalog.unsupportedCount > 0 && (
+        <p className="w-full text-xs text-brand-plasma" role="alert">
+          {noteTypeCatalog.unsupportedCount} tipo(s) do catálogo não podem ser salvos por esta API e foram omitidos.
+        </p>
+      )}
       <AdminButton tone="red" disabled={!ok || task.busy} onClick={submit} className="h-10">
         <ShieldCheck className="size-4" /> Vincular
       </AdminButton>

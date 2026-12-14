@@ -6,7 +6,6 @@ import { Ban, Camera, Link2, ShieldCheck, Trash2, Unlink } from "lucide-react";
 import { resolveMediaUrl } from "@/lib/apiClient";
 import {
   CURRENCY_LABEL,
-  NOTE_PRESETS as PRESETS,
   SERIAL_OK,
   createAuthNote,
   deleteAuthNote,
@@ -21,6 +20,7 @@ import {
   type AuthNoteStatus,
   type NoteCurrency,
 } from "@/lib/backend/authNotes";
+import { useAuthNoteTypeOptions, type AuthNoteTypeOption } from "@/lib/hooks/useAuthNoteTypeOptions";
 import { getAdminOrders, type AdminOrder } from "@/lib/backend/adminOrders";
 import { AdminButton, Empty, LoadError, Loading, Panel, PanelTitle, inputClass } from "./ui";
 import { useAdminData } from "./useAdminData";
@@ -51,6 +51,7 @@ async function loadAll(token: string) {
 
 export function AdminAuthNotesTab() {
   const { data, error, reload, token } = useAdminData(loadAll);
+  const { options: noteTypeOptions, error: typeCatalogError, unsupportedCount } = useAuthNoteTypeOptions(token);
   const task = useAdminTask();
   const [filter, setFilter] = useState<AuthNoteStatus | "todas">("todas");
   const [search, setSearch] = useState("");
@@ -64,7 +65,9 @@ export function AdminAuthNotesTab() {
   const [stamp, setStamp] = useState("");
   const [note, setNote] = useState("");
   const [freeFormat, setFreeFormat] = useState(false);
+  const [selectedTypeKey, setSelectedTypeKey] = useState("");
   const serialOk = freeFormat ? normalizeSerial(serial).length >= 6 : SERIAL_OK.test(normalizeSerial(serial));
+  const selectedType = noteTypeOptions.find((type) => type.key === selectedTypeKey);
 
   const items = useMemo(() => {
     if (!data) return [];
@@ -77,11 +80,12 @@ export function AdminAuthNotesTab() {
   if (error) return <LoadError error={error} feature="As notas de autenticidade" />;
   if (!data || !token) return <Loading />;
 
-  function applyPreset(p: (typeof PRESETS)[number]) {
+  function applyPreset(p: AuthNoteTypeOption) {
     setDenomination(String(p.denomination));
     setCurrency(p.currency);
-    setPortrait(p.portrait);
+    setPortrait(p.portrait ?? "");
     setStamp(p.stamp ?? "");
+    setSelectedTypeKey(p.key);
   }
 
   async function create() {
@@ -138,18 +142,30 @@ export function AdminAuthNotesTab() {
             (ex.: A 4169014085 A). O cliente confere digitando essa série em <strong>Minha conta › Autenticidade</strong>.
           </p>
           <div className="flex flex-wrap gap-2" aria-label="Modelos de cédula">
-            {PRESETS.map((p) => (
+            {noteTypeOptions.map((p) => (
               <button
-                key={p.label}
+                key={p.key}
                 type="button"
                 onClick={() => applyPreset(p)}
                 className="border-2 border-black bg-white px-2.5 py-1 text-xs font-bold hover:bg-brand-pink/60"
-                title={p.portrait}
+                title={p.description || p.portrait || p.label}
               >
-                {p.label} · {p.short}
+                {p.label}{p.short ? ` · ${p.short}` : ""}
               </button>
             ))}
           </div>
+          {selectedType?.description && <p className="text-xs text-zinc-600">{selectedType.description}</p>}
+          {Boolean(typeCatalogError) && (
+            <p className="text-xs text-brand-plasma" role="alert">
+              Não foi possível carregar o catálogo da API; os tipos locais continuam disponíveis.
+              {typeCatalogError instanceof Error ? ` ${typeCatalogError.message}` : ""}
+            </p>
+          )}
+          {unsupportedCount > 0 && (
+            <p className="text-xs text-brand-plasma" role="alert">
+              {unsupportedCount} tipo(s) do catálogo não podem ser salvos por esta API e foram omitidos.
+            </p>
+          )}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="flex flex-col gap-1 text-sm font-bold lg:col-span-2">
               Número de série
@@ -167,11 +183,11 @@ export function AdminAuthNotesTab() {
             </label>
             <label className="flex flex-col gap-1 text-sm font-bold">
               Valor de face
-              <input className={inputClass} value={denomination} onChange={(e) => setDenomination(e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="50000" />
+              <input className={inputClass} value={denomination} onChange={(e) => { setSelectedTypeKey(""); setDenomination(e.target.value.replace(/\D/g, "")); }} inputMode="numeric" placeholder="50000" />
             </label>
             <label className="flex flex-col gap-1 text-sm font-bold">
               Moeda
-              <select className={inputClass} value={currency} onChange={(e) => setCurrency(e.target.value as NoteCurrency)}>
+              <select className={inputClass} value={currency} onChange={(e) => { setSelectedTypeKey(""); setCurrency(e.target.value as NoteCurrency); }}>
                 {Object.entries(CURRENCY_LABEL).map(([id, label]) => (
                   <option key={id} value={id}>
                     {label}

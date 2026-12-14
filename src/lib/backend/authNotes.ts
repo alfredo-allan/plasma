@@ -19,6 +19,10 @@ export const CURRENCY_LABEL: Record<NoteCurrency, string> = {
   outra: "Outra",
 };
 
+export function isNoteCurrency(value: string): value is NoteCurrency {
+  return Object.prototype.hasOwnProperty.call(CURRENCY_LABEL, value);
+}
+
 /**
  * Modelos das cédulas do lote da loja (fotos do Alfredo) - só preenchem
  * valor/moeda/retrato; a série é sempre digitada da nota física.
@@ -31,7 +35,6 @@ export const NOTE_PRESETS: {
   portrait: string;
   stamp?: string;
 }[] = [
-  { label: "Cr$ 50.000", short: "Cascudo", denomination: 50000, currency: "cruzeiro", portrait: "Câmara Cascudo" },
   { label: "NCz$ 50", short: "Drummond", denomination: 50, currency: "cruzado_novo", portrait: "Carlos Drummond de Andrade", stamp: "50 Cruzeiros" },
   { label: "Cz$ 100", short: "JK", denomination: 100, currency: "cruzado", portrait: "Juscelino Kubitschek" },
   { label: "Cr$ 100", short: "Caxias", denomination: 100, currency: "cruzeiro", portrait: "Duque de Caxias" },
@@ -40,6 +43,20 @@ export const NOTE_PRESETS: {
   { label: "Cz$ 1.000", short: "Machado", denomination: 1000, currency: "cruzado", portrait: "Machado de Assis", stamp: "1 Cruzado Novo" },
   { label: "Cr$ 100", short: "Cecília", denomination: 100, currency: "cruzeiro", portrait: "Cecília Meireles" },
 ];
+
+export interface AuthNoteType {
+  id: number;
+  denomination: number;
+  currency: string;
+  currencyLabel: string;
+  currencySymbol: string;
+  valueLabel: string;
+  description: string;
+}
+
+export async function listAuthNoteTypes(token: string) {
+  return (await apiFetch<{ items: AuthNoteType[] }>("/admin/auth-note-types", { token })).items;
+}
 
 
 export interface AuthNoteItem {
