@@ -139,6 +139,34 @@
   50% { transform: rotate(1.2deg); }
 }
 
+/* placa clicável: abre a coordenada no mapa */
+.signLink {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.signLink .sign {
+  transition: filter 0.25s ease, scale 0.25s ease;
+}
+.signLink:hover .sign,
+.signLink:focus-visible .sign {
+  scale: 1.03;
+  filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 55px rgba(140, 198, 63, 0.45));
+}
+.signLink:active .sign {
+  scale: 0.98;
+}
+.signLink:focus-visible .signHint {
+  outline: 2px solid #8cc63f;
+  outline-offset: 4px;
+}
+.signHint {
+  opacity: 0;
+  animation: fadeIn 0.4s ease 2.3s forwards;
+}
+.signLink:hover .signHint {
+  color: #b6e04a;
+}
+
 .emailCard {
   border: 3px solid #c4140f;
   box-shadow: 8px 8px 0 #000, 0 0 60px rgba(196, 20, 15, 0.3);
@@ -150,4 +178,6 @@
 @media (prefers-reduced-motion: reduce) {
   .overlay { display: none; }
   .sign { animation: none; }
+  .signHint { animation: none; opacity: 1; }
+  .signLink .sign { transition: none; }
 }

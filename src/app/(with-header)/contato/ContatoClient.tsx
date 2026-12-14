@@ -9,8 +9,9 @@ import s from './contato.module.css'
 import t from '../sobre/sobre.module.css'
 
 const EMAIL = 'contato@plasmaftw.com'
-const LAT = -23.609949017452756
-const LNG = -46.593135947908614
+// as mesmas coordenadas escritas na placa (clicar nela abre o mapa)
+const LAT = -23.6085136
+const LNG = -46.5935017
 const MAP_URL = `https://www.google.com/maps/search/?api=1&query=${LAT},${LNG}`
 
 // Marketing reverso: em vez de "estamos aqui pra te atender 😊", a Plasma
@@ -47,15 +48,26 @@ export function ContatoClient() {
           {/* placa: só aparece depois do "cuspe" */}
           <div className="order-first md:order-last">
             {introDone && (
-              <Image
-                src="/contato/placa-localiza-ai.webp"
-                alt={`Placa de madeira: "Localiza aí", com as coordenadas ${LAT}, ${LNG}`}
-                width={1680}
-                height={1290}
-                priority
-                sizes="(min-width: 768px) 600px, 92vw"
-                className={`${s.sign} mx-auto h-auto w-full max-w-[640px]`}
-              />
+              <a
+                href={MAP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Abrir no mapa a coordenada da placa: ${LAT}, ${LNG}`}
+                className={`${s.signLink} group mx-auto flex max-w-[640px] flex-col items-center gap-3 focus-visible:outline-none`}
+              >
+                <Image
+                  src="/contato/placa-localiza-ai-v2.webp"
+                  alt={`Placa de madeira: "Localiza aí", com as coordenadas ${LAT}, ${LNG}`}
+                  width={1400}
+                  height={1258}
+                  priority
+                  sizes="(min-width: 768px) 600px, 92vw"
+                  className={`${s.sign} h-auto w-full`}
+                />
+                <span className={`${s.signHint} inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.25em] text-[#8cc63f]`}>
+                  <MapPin className="size-4" /> Toca na placa · abre no mapa
+                </span>
+              </a>
             )}
           </div>
 
