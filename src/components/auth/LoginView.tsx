@@ -7,6 +7,7 @@ import { ApiError, loginRequest, registerRequest, type AuthResult } from "@/lib/
 import { useAuth } from "@/lib/hooks/useAuth";
 import { ShopButton } from "@/components/shop/ShopButton";
 import { LogoMark } from "@/components/LogoMark";
+import { ShoppingBag } from "lucide-react";
 import { Field, FormAlert } from "./fields";
 import { destinationFor, safeRedirect } from "./safeRedirect";
 
@@ -146,6 +147,24 @@ export function LoginView() {
 
       {/* Formulário */}
       <div className="flex flex-col gap-6 p-6 sm:p-10">
+        {from === "/checkout" && (
+          <div role="status" className="flex items-start gap-3 border-2 border-black bg-white p-4 text-sm shadow-[3px_3px_0_#DD3726]" data-testid="checkout-login-note">
+            <ShoppingBag className="mt-0.5 size-5 shrink-0 text-brand-plasma" aria-hidden />
+            <span>
+              {searchParams.get("motivo") === "sessao" ? (
+                <>
+                  <strong>Sua sessão expirou</strong> antes de fechar o pedido - nada foi cobrado. Entre de novo e finalize: o carrinho continua
+                  igualzinho.
+                </>
+              ) : (
+                <>
+                  <strong>Falta pouco pro seu pedido!</strong> Entre ou crie sua conta pra finalizar - é nela que você acompanha o pagamento e a
+                  entrega. O carrinho continua salvo.
+                </>
+              )}
+            </span>
+          </div>
+        )}
         <div role="tablist" aria-label="Entrar ou criar conta" className="grid grid-cols-2 border-2 border-black">
           {(["login", "register"] as const).map((m) => (
             <button

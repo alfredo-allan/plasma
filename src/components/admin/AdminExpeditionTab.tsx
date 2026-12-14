@@ -15,6 +15,7 @@ import {
 } from "@/lib/backend/adminOrders";
 import { NOTE_PRESETS, SERIAL_OK, maskSerial, normalizeSerial } from "@/lib/backend/authNotes";
 import { AdminButton, Empty, LoadError, Loading, Panel, PanelTitle, inputClass } from "./ui";
+import { PostingPointNote } from "./PostingPointNote";
 import { useAdminData } from "./useAdminData";
 import { useAdminTask } from "./AdminTask";
 
@@ -194,6 +195,7 @@ function ExpeditionCard({ order, token, onChanged }: { order: AdminOrder; token:
           {f.stage === "enviar" && (
             <div className="flex flex-col gap-2 border-2 border-black bg-brand-pink/30 p-3">
               <p className="text-sm font-bold">4. Enviar</p>
+              {order.shippingMethod === "melhor_envio" && <PostingPointNote token={token} orderId={order.id} />}
               {order.shippingMethod === "melhor_envio" &&
                 (order.melhorEnvioLabelUrl ? (
                   <a href={order.melhorEnvioLabelUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm underline">

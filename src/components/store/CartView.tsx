@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ShoppingBag, Trash2 } from "lucide-react";
+import { ShoppingBag, Trash2, UserRound } from "lucide-react";
 import {
   MAX_QUANTITY_PER_LINE,
   cartSubtotalCents,
@@ -16,6 +16,7 @@ import { useAuth } from "@/lib/hooks/useAuth";
 import { ShopButton } from "@/components/shop/ShopButton";
 import { ProductImage } from "@/components/shop/ProductImage";
 import { ShippingCalculator } from "@/components/shop/ShippingCalculator";
+import { useFreeShipping } from "@/components/shop/FreeShippingNote";
 import { QuantityStepper } from "./QuantityStepper";
 import type { CategorySlug } from "@/lib/shop/types";
 
@@ -28,6 +29,7 @@ export function CartView() {
   const lines = useCart();
   const router = useRouter();
   const { isAuthenticated } = useAuth();
+  const freeShipping = useFreeShipping();
   const subtotal = cartSubtotalCents(lines);
   const count = lines.reduce((sum, l) => sum + l.quantity, 0);
 
@@ -105,16 +107,35 @@ export function CartView() {
           </div>
           <div className="flex justify-between text-zinc-500">
             <dt>Frete</dt>
-            <dd>calculado no checkout</dd>
+            <dd className={freeShipping ? "font-bold text-black" : undefined}>{freeShipping ? "Grátis" : "calculado no checkout"}</dd>
           </div>
         </dl>
-        <ShopButton
-          size="lg"
-          className="w-full"
-          onClick={() => router.push(isAuthenticated ? "/checkout" : "/login?from=/checkout")}
-        >
-          {isAuthenticated ? "Finalizar compra" : "Entrar e finalizar"}
-        </ShopButton>
+        {isAuthenticated ? (
+          <ShopButton size="lg" className="w-full" onClick={() => router.push("/checkout")}>
+            Finalizar compra
+          </ShopButton>
+        ) : (
+          // sem conta não fecha pedido - avisa ANTES, pra não parecer erro
+          <div className="flex flex-col gap-3 border-2 border-black bg-white p-4" data-testid="cart-login-needed">
+            <p className="flex items-start gap-2 text-sm">
+              <UserRound className="mt-0.5 size-4 shrink-0 text-brand-plasma" />
+              <span>
+                <strong>Pra fechar o pedido você precisa de uma conta.</strong> Leva 1 minuto, e é por ela que você acompanha a entrega. Seu
+                carrinho fica guardado.
+              </span>
+            </p>
+            <ShopButton size="lg" className="w-full" onClick={() => router.push("/login?modo=cadastro&from=/checkout")}>
+              Criar conta e finalizar
+            </ShopButton>
+            <button
+              type="button"
+              onClick={() => router.push("/login?from=/checkout")}
+              className="text-sm font-bold underline underline-offset-4 hover:text-brand-plasma"
+            >
+              Já tenho conta - entrar
+            </button>
+          </div>
+        )}
         <ShippingCalculator items={lines.map((l) => ({ productId: l.productId, quantity: l.quantity, size: l.size }))} />
       </aside>
     </div>

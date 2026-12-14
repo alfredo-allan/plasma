@@ -9,7 +9,7 @@ import { CreditCard, Landmark, MapPin, Plus, QrCode, Truck, Handshake } from "lu
 import { useAuth } from "@/lib/hooks/useAuth";
 import { cartSubtotalCents, clearCart, useCart } from "@/lib/shop/cart";
 import { rankShipping, SHIPPING_TAG_LABEL } from "@/lib/shop/bestShipping";
-import { FreeShippingNote } from "@/components/shop/FreeShippingNote";
+import { FreeShippingNote, useFreeShipping } from "@/components/shop/FreeShippingNote";
 import { formatBRL } from "@/lib/shop/format";
 import { ApiError } from "@/lib/apiClient";
 import { getSavedAddresses, saveAddress, type SavedAddress } from "@/lib/backend/addresses";
@@ -83,6 +83,10 @@ export function CheckoutView() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pixResult, setPixResult] = useState<SubmitCheckoutResult | null>(null);
+  // "Gerar PIX" com o endereço novo preenchido mas não salvo: salva e segue
+  const [payAfterAddress, setPayAfterAddress] = useState(false);
+  const addressFormRef = useRef<HTMLDivElement>(null);
+  const freeShipping = useFreeShipping();
   const cardRef = useRef<CardPaymentHandle>(null);
 
   // precisa estar logado
@@ -127,6 +131,14 @@ export function CheckoutView() {
     });
   }, [delivery, address, lines]);
 
+  useEffect(() => {
+    if (!payAfterAddress || !address) return;
+    if (delivery === "melhor_envio" && quotes === null) return; // ainda cotando
+    setPayAfterAddress(false);
+    void handleSubmit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- dispara só quando endereço/cotação chegam
+  }, [payAfterAddress, address, quotes, quoteId]);
+
   const subtotalCents = cartSubtotalCents(lines);
   const quote = quotes?.find((q) => q.id === quoteId) ?? null;
   const shippingCents = delivery === "melhor_envio" && quote ? Math.round(quote.price * 100) : 0;
@@ -160,7 +172,21 @@ export function CheckoutView() {
   async function handleSubmit() {
     if (!token || submitting) return;
     setError(null);
-    if (!address) return setError("Escolha ou cadastre um endereço de entrega.");
+    if (!address) {
+      // endereço novo preenchido e não salvo: salva por ele e continua
+      const form = addressFormRef.current?.querySelector("form");
+      if (addingAddress && form) {
+        if (!form.checkValidity()) {
+          form.reportValidity();
+          addressFormRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+          return setError("Falta completar o endereço de entrega (passo 1).");
+        }
+        setPayAfterAddress(true);
+        form.requestSubmit();
+        return;
+      }
+      return setError("Escolha ou cadastre um endereço de entrega (passo 1).");
+    }
     if (delivery === "melhor_envio") {
       if (!quote) return setError("Escolha uma opção de frete.");
       if (!documentOk) return setError("Informe um CPF ou CNPJ válido do destinatário.");
@@ -199,6 +225,11 @@ export function CheckoutView() {
       // boleto: Checkout Pro do Mercado Pago (volta pra /pedido/<id>)
       window.location.href = result.checkout.initPoint ?? `/pedido/${result.order.id}`;
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        // sessão expirou com a página aberta: o carrinho fica, nada foi cobrado
+        router.replace("/login?from=/checkout&motivo=sessao");
+        return;
+      }
       setError(checkoutError(err));
       setSubmitting(false);
     }
@@ -241,7 +272,7 @@ export function CheckoutView() {
               </label>
             ))}
             {addingAddress ? (
-              <div className="border-2 border-black bg-white p-4">
+              <div ref={addressFormRef} className="border-2 border-black bg-white p-4">
                 <AddressForm
                   submitLabel="Salvar e usar este endereço"
                   onSubmit={handleNewAddress}
@@ -265,13 +296,13 @@ export function CheckoutView() {
           <h2 id="co-delivery" className="mb-4 flex items-center gap-2 font-sans uppercase">
             <Truck className="size-5" /> 2. Entrega
           </h2>
-          <FreeShippingNote detail className="-mt-2 mb-4" />
+          <FreeShippingNote className="-mt-2 mb-4" />
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={option(delivery === "melhor_envio")}>
               <input type="radio" name="delivery" checked={delivery === "melhor_envio"} onChange={() => setDelivery("melhor_envio")} className="mt-1 accent-[#DD3726]" />
               <span className="text-sm">
-                <strong className="block">Enviar pelos Correios / transportadora</strong>
-                Cotação do Melhor Envio
+                <strong className="block">Receber em casa</strong>
+                Loggi, Jadlog, J&amp;T ou Azul - com rastreio
               </span>
             </label>
             <label className={option(delivery === "combinar_com_vendedor")}>
@@ -293,6 +324,16 @@ export function CheckoutView() {
                 <p className="text-sm text-zinc-600" aria-busy="true">Cotando frete pro CEP {address.cep}…</p>
               ) : quotes.length === 0 ? (
                 <FormAlert>Não encontramos opções de frete pra esse CEP. Tente combinar a entrega com a loja.</FormAlert>
+              ) : freeShipping && quote ? (
+                // frete grátis: nada pra escolher - o sistema já fica com a
+                // opção grátis (a mais barata) e só mostra quando chega
+                <div className="flex items-center gap-3 border-2 border-black bg-white p-4 shadow-[3px_3px_0_#DD3726]" data-testid="free-shipping-auto">
+                  <Truck className="size-6 shrink-0 text-brand-plasma" aria-hidden />
+                  <span className="flex-1 text-sm">
+                    <strong className="block uppercase">{quote.price === 0 ? "Frete grátis" : `Frete ${formatBRL(Math.round(quote.price * 100))}`}</strong>
+                    Chega em até <strong>{quote.estimatedDays} dias úteis</strong> · com rastreio
+                  </span>
+                </div>
               ) : (
                 <div className="flex flex-col gap-2">
                   {(() => {
@@ -329,7 +370,7 @@ export function CheckoutView() {
                 inputMode="numeric"
                 placeholder="000.000.000-00"
                 error={documentValue && !documentOk ? "Documento inválido." : undefined}
-                hint="Exigido pelos Correios/transportadora pra emitir a etiqueta."
+                hint="A transportadora exige pra emitir a etiqueta."
               />
             </div>
           ) : (
@@ -395,7 +436,9 @@ export function CheckoutView() {
           </div>
           <div className="flex justify-between">
             <dt>Frete</dt>
-            <dd>{delivery === "combinar_com_vendedor" ? "a combinar" : quote ? formatBRL(shippingCents) : "-"}</dd>
+            <dd className={quote && shippingCents === 0 ? "font-bold text-emerald-700" : undefined}>
+              {delivery === "combinar_com_vendedor" ? "a combinar" : quote ? (shippingCents === 0 ? "Grátis" : formatBRL(shippingCents)) : "-"}
+            </dd>
           </div>
           <div className="flex justify-between font-sans text-lg uppercase">
             <dt>Total</dt>
