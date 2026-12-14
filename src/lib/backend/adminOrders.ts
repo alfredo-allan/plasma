@@ -223,6 +223,24 @@ export async function buyOrderShippingLabel(
   return { order: normalizeAdminOrder(data.order), labelUrl: data.labelUrl };
 }
 
+/** Cancela a etiqueta no Melhor Envio (saldo volta em até 12 h) - só antes da postagem. */
+export async function cancelOrderShippingLabel(token: string, orderId: string): Promise<AdminOrder> {
+  const data = await apiFetch<{ order: AdminOrder }>(
+    `/admin/orders/${encodeURIComponent(orderId)}/shipping-label/cancel`,
+    { method: "POST", token },
+  );
+  return normalizeAdminOrder(data.order);
+}
+
+/** Busca no Melhor Envio o código de rastreio da etiqueta e grava no pedido. */
+export async function refreshOrderTracking(token: string, orderId: string): Promise<{ order: AdminOrder; trackingCode: string }> {
+  const data = await apiFetch<{ order: AdminOrder; trackingCode: string }>(
+    `/admin/orders/${encodeURIComponent(orderId)}/tracking/refresh`,
+    { method: "POST", token },
+  );
+  return { order: normalizeAdminOrder(data.order), trackingCode: data.trackingCode };
+}
+
 export interface AdminOverviewStats {
   totalOrders: number;
   approvedRevenueGross: number;

@@ -78,3 +78,35 @@ export interface ShippingDiagnosis {
 export async function diagnoseShipping(token: string, cep: string): Promise<ShippingDiagnosis> {
   return apiFetch<ShippingDiagnosis>(`/admin/shipping/diagnose?cep=${encodeURIComponent(cep)}`, { token });
 }
+
+export interface FreeShippingSettings {
+  enabled: boolean;
+  capReais: number;
+}
+
+export function getFreeShippingSettings(token: string) {
+  return apiFetch<FreeShippingSettings>("/admin/settings/free-shipping", { token });
+}
+
+export function saveFreeShippingSettings(token: string, body: Partial<FreeShippingSettings>) {
+  return apiFetch<FreeShippingSettings>("/admin/settings/free-shipping", { method: "PATCH", token, body });
+}
+
+export interface ShippingSender {
+  name: string | null;
+  document: string | null;
+  phone: string | null;
+  email: string | null;
+  street: string | null;
+  number: string | null;
+  complement: string | null;
+  district: string | null;
+  city: string | null;
+  state: string | null;
+  postalCode: string | null;
+  missing: string[];
+}
+
+export function getShippingOverview(token: string) {
+  return apiFetch<{ sender: ShippingSender; carriers: string[] }>("/admin/settings/shipping-overview", { token });
+}

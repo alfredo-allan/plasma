@@ -2,10 +2,12 @@
 
 import clsx from "clsx";
 import { useState } from "react";
-import { Check, ExternalLink, MapPin, PackageCheck, PackageOpen, ShieldCheck, Tag, Truck } from "lucide-react";
+import { Check, ExternalLink, MapPin, PackageCheck, PackageOpen, RefreshCw, ShieldCheck, Tag, Truck, XCircle } from "lucide-react";
 import {
   addItemAuthNote,
   buyOrderShippingLabel,
+  cancelOrderShippingLabel,
+  refreshOrderTracking,
   getExpedition,
   setFulfillmentStep,
   updateOrderStatus,
@@ -198,9 +200,46 @@ function ExpeditionCard({ order, token, onChanged }: { order: AdminOrder; token:
               {order.shippingMethod === "melhor_envio" && <PostingPointNote token={token} orderId={order.id} />}
               {order.shippingMethod === "melhor_envio" &&
                 (order.melhorEnvioLabelUrl ? (
-                  <a href={order.melhorEnvioLabelUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm underline">
-                    <Tag className="size-4" /> Abrir etiqueta <ExternalLink className="size-3.5" />
-                  </a>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <a href={order.melhorEnvioLabelUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm underline">
+                      <Tag className="size-4" /> Abrir etiqueta <ExternalLink className="size-3.5" />
+                    </a>
+                    <button
+                      type="button"
+                      disabled={task.busy}
+                      className="inline-flex items-center gap-1.5 text-sm underline disabled:opacity-50"
+                      onClick={() =>
+                        act(
+                          "Buscando o rastreio no Melhor Envio",
+                          async () => {
+                            const { trackingCode } = await refreshOrderTracking(token, order.id);
+                            setTracking(trackingCode);
+                          },
+                          "Rastreio atualizado.",
+                        )
+                      }
+                    >
+                      <RefreshCw className="size-3.5" /> Atualizar rastreio
+                    </button>
+                    <button
+                      type="button"
+                      disabled={task.busy}
+                      className="inline-flex items-center gap-1.5 text-sm text-brand-plasma underline disabled:opacity-50"
+                      onClick={() => {
+                        if (!window.confirm("Cancelar a etiqueta no Melhor Envio? O valor volta para o saldo em até 12 h. Não dá para cancelar depois de postada.")) return;
+                        void act(
+                          "Cancelando a etiqueta",
+                          async () => {
+                            await cancelOrderShippingLabel(token, order.id);
+                            setTracking("");
+                          },
+                          "Etiqueta cancelada - o saldo volta em até 12 h.",
+                        );
+                      }}
+                    >
+                      <XCircle className="size-3.5" /> Cancelar etiqueta
+                    </button>
+                  </div>
                 ) : (
                   <AdminButton
                     tone="light"

@@ -9,6 +9,8 @@ import { useAdminData } from "./useAdminData";
 import { ShippingPackagePanel } from "./ShippingPackagePanel";
 import { ShippingDiagnosePanel } from "./ShippingDiagnosePanel";
 import { PostingPointsPanel } from "./PostingPointsPanel";
+import { FreeShippingPanel } from "./FreeShippingPanel";
+import { ShippingSenderPanel } from "./ShippingSenderPanel";
 
 /**
  * Aba "Integrações" - Mercado Pago (pagamento) e Melhor Envio (frete e
@@ -78,6 +80,8 @@ export function AdminIntegrationsTab() {
         </Panel>
       ))}
       {message && <p className="border-2 border-brand-plasma p-3 text-sm lg:col-span-2">{message}</p>}
+      <FreeShippingPanel />
+      <ShippingSenderPanel />
       <ShippingPackagePanel />
       {token && <ShippingDiagnosePanel token={token} />}
       {token && <PostingPointsPanel token={token} />}
